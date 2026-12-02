@@ -75,7 +75,7 @@ export function enter(id, { at = null, actors = [], spots = [], night = MAPS[id]
   world.actors = actors.map(makeActor); world.spots = spots;
   if (at) {
     const p = world.player || makeActor({ id: 'shen', x: 0, y: 0 });
-    p.x = at[0]; p.y = at[1]; p.px = p.x * T; p.py = p.y * T; p.moving = false;
+    p.x = at[0]; p.y = at[1]; p.px = p.x * T; p.py = p.y * T; p.moving = false; p.hidden = false;
     if (at[2] !== undefined) p.dir = typeof at[2] === 'string' ? DIRN[at[2]] : at[2];
     world.player = p;
   }

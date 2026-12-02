@@ -69,7 +69,7 @@ export const MAPS = {
 // ---------- the rooms ----------
 const shenR = room(11, 8, 5);
 MAPS.shen = { name: '沈宅', rows: rows(shenR), ...INSIDE(), solid: '#',
-  props: [['books', 1, 2], ['shelf', 3, 2], ['bed', 8, 4], ['table', 3, 5], ['plant', 9, 6], ['vase', 1, 6]],
+  props: [['books', 1, 2], ['shelf', 3, 2], ['bed', 8, 4], ['table', 1, 6], ['plant', 9, 6], ['vase', 6, 2]],
   exits: [{ at: [5, 7], to: 'town', pos: [5, 26, 'down'] }] };
 
 const shopR = room(13, 9, 6);

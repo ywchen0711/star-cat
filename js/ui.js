@@ -6,6 +6,7 @@ import { sfx } from './audio.js';
 import { PEOPLE } from './data.js';
 import { makeDoll, portrait } from './doll.js';
 import { catPortrait } from './cat.js';
+import { readerPages, talkBox, listBox, noteBox } from './dom.js';
 
 // ?fast in the address shows each line at once (for testing)
 export const FAST = typeof location !== 'undefined' && location.search.includes('fast');
@@ -59,6 +60,8 @@ export const book = { shade: 0.9 };
 export async function novel(src, { title = '', fadeIn = true } = {}) {
   const pages = paginate(src);
   if (auto.on) { auto.pages = (auto.pages || 0) + pages.length; await frame(); return; }
+  // the pages are read in the reading layer (dom.js): a book face, sized for the screen
+  if (!FAST) { await readerPages(src, title); return; }
   let p = 0, shown = FAST ? 1e9 : 0, alpha = fadeIn ? 0 : 1;
   const len = (pg) => pg.reduce((n, r) => n + r.length, 0);
   const off = pushLayer(() => {
@@ -101,6 +104,7 @@ export async function talk(lines) {
   for (const L of lines) {
     const narr = L[0] === '#', anon = L[0] === '@';
     const name = narr ? '' : anon ? L[1] : (PEOPLE[L[0]] || { name: L[0] }).name, str = anon ? L[2] : L[1];
+    if (!FAST) { await talkBox(name, narr || anon ? null : faceOf(L[0]), str, narr); continue; }
     const face = narr || anon ? null : faceOf(L[0]), rows = wrap(str, face ? 362 : 430);
     let shown = FAST ? str.length : 0;
     const off = pushLayer(() => {
@@ -131,6 +135,7 @@ export async function talk(lines) {
 // options: [{ label, disabled?, right?, color? }]; returns the index chosen, or -1 for back
 export async function menu(options, x, y, { w = 0, title = '', start = 0, onMove = null, cancel = true } = {}) {
   if (auto.on && auto.pick) { await frame(); return auto.pick(options.map((o) => o.label), title); }
+  if (!FAST) return listBox(options, { title, start, cancel, onMove });
   let i = start;
   const width = w || Math.max(textW(title), ...options.map((o) => textW(o.label) + (o.right ? textW(o.right) + 16 : 0))) + 40, h = options.length * 16 + 14 + (title ? 16 : 0);
   if (x + width > W - 4) x = W - 4 - width;
@@ -158,6 +163,7 @@ export async function menu(options, x, y, { w = 0, title = '', start = 0, onMove
 }
 // a question with its answers in the middle of the screen; returns the index chosen
 export async function choose(q, answers) {
+  if (!FAST && !auto.on) return listBox(answers.map((a) => ({ label: a })), { question: q, cancel: false });
   const qs = wrap(q, 400), w = Math.max(...qs.map(textW), ...answers.map((a) => textW(a) + 30)) + 40;
   const off = pushLayer(() => { windowBox(W / 2 - w / 2, 40, w, qs.length * 16 + 18); qs.forEach((r, i) => text(r, W / 2, 49 + i * 16, '#ffe8a8', { align: 'center' })); });
   const i = await menu(answers.map((a) => ({ label: a })), W / 2 - w / 2, 64 + qs.length * 16, { w, cancel: false });
@@ -185,6 +191,7 @@ export async function banner(s, col = '#c8a868', sub = '', len = 2.2) {
 // a note in the middle until A is pressed
 export async function notice(lines, col = '#ffe8a8') {
   if (auto.on) { await frame(); return; }
+  if (!FAST) return noteBox(lines, col);
   const w = Math.max(...lines.map((l) => textW(l))) + 40, h = lines.length * 16 + 20;
   const off = pushLayer(() => { windowBox(W / 2 - w / 2, H / 2 - h / 2, w, h); lines.forEach((l, i) => text(l, W / 2, H / 2 - h / 2 + 10 + i * 16, i ? '#f8f8f8' : col, { align: 'center' })); });
   await frame();

@@ -7,7 +7,7 @@ import { playMusic, stopMusic } from './audio.js';
 import { menu, notice, fade, banner } from './ui.js';
 import { world, enter } from './world.js';
 import { drawCat } from './cat.js';
-import { S, reset, LoadSignal, bookScreen, notebook, say } from './script.js';
+import { S, reset, LoadSignal, bookScreen, notebook, say, readingSettings } from './script.js';
 import { CH_TITLES } from './data.js';
 import { CHAPTERS, blink } from './story.js';
 import { initSaves, slotScreen, latest } from './saves.js';
@@ -26,6 +26,7 @@ const finished = () => { try { return localStorage.getItem(DONE) === '1'; } catc
 async function title() {
   enter('town', { at: [13, 26, 'down'], actors: [], night: 0.78 });
   world.player.hidden = true;
+  world.camOn = null;
   playMusic('title');
   const off = pushLayer(() => {
     world.camOn = { px: 700 + Math.sin(clock.t * 0.05) * 420, py: 30 * 32 };
@@ -43,12 +44,14 @@ async function title() {
     if (saved && saved.ch < CHAPTERS.length) opts.push({ label: '繼續　' + CH_TITLES[saved.ch].split('　')[0], id: 'go' });
     if (saved) opts.push({ label: '讀取存檔', id: 'load' });
     if (finished()) opts.push({ label: '閱讀全書', id: 'book' });
+    opts.push({ label: '閱讀設定', id: 'prefs' });
     const i = await menu(opts, W / 2 - 75, 182, { w: 150, cancel: false, start: saved && saved.ch < CHAPTERS.length ? 1 : 0 });
     const id = opts[i].id;
     if (id === 'new') { off(); world.camOn = null; return {}; }
     if (id === 'go') { off(); world.camOn = null; return saved; }
     if (id === 'load') { const s = await slotScreen('load'); if (s) { off(); world.camOn = null; return s; } }
     if (id === 'book') await bookScreen(true);
+    if (id === 'prefs') await readingSettings();
   }
 }
 

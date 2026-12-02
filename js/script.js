@@ -11,6 +11,7 @@ import { TEXT1 } from './text1.js';
 import { TEXT2 } from './text2.js';
 import { TEXT3 } from './text3.js';
 import { slotScreen } from './saves.js';
+import { prefs, applyPrefs } from './dom.js';
 
 export const TEXT = { ...TEXT1, ...TEXT2, ...TEXT3 };
 // which chapter a passage belongs to, from its name (p_ the prologue, c1_ .. c8_, e_ the epilogue)
@@ -48,16 +49,7 @@ export async function clue(id) {
 export async function pickClue(title) {
   const ids = S.clues;
   if (!ids.length) { await notice(['筆記', '還沒有記下任何線索。']); return null; }
-  let cur = 0;
-  const off = pushLayer(() => {
-    const c = CLUES[ids[cur]]; if (!c) return;
-    const rows = wrap(c.text, 250);
-    windowBox(206, 34, 266, rows.length * 16 + 34);
-    text(c.name, 218, 42, '#a8e0ff');
-    rows.forEach((r, i) => text(r, 218, 62 + i * 16, '#e8e8f0'));
-  });
-  const i = await menu(ids.map((id) => ({ label: CLUES[id].name })), 8, 34, { w: 192, title, onMove: (k) => { cur = k; } });
-  off();
+  const i = await menu(ids.map((id) => ({ label: CLUES[id].name, desc: CLUES[id].text })), 8, 34, { w: 192, title });
   return i < 0 ? null : ids[i];
 }
 // a question answered with a clue: tries until the right one is shown (a wrong one gets a nudge)
@@ -76,8 +68,9 @@ export async function deduce(q, answer, { hint = '再想想看……', right = n
 export class LoadSignal { constructor(state) { this.state = state; } }
 export async function notebook() {
   for (;;) {
-    const i = await menu([{ label: '線索' }, { label: '人物' }, { label: '書冊（重讀小說）' }, { label: '存檔' }, { label: '讀取存檔' }, { label: '返回' }], W - 170, 8, { w: 160, title: CH_TITLES[S.ch] });
-    if (i < 0 || i === 5) return;
+    const i = await menu([{ label: '線索' }, { label: '人物' }, { label: '書冊（重讀小說）' }, { label: '存檔' }, { label: '讀取存檔' }, { label: '閱讀設定（字型、字級）' }, { label: '返回' }], W - 170, 8, { w: 160, title: CH_TITLES[S.ch] });
+    if (i < 0 || i === 6) return;
+    if (i === 5) await readingSettings();
     if (i === 0) { if (S.clues.length) await pickClue('線索（' + S.clues.length + '）'); else await notice(['筆記', '還沒有記下任何線索。']); }
     if (i === 1) await peopleBook();
     if (i === 2) await bookScreen();
@@ -87,17 +80,21 @@ export async function notebook() {
 }
 export async function peopleBook() {
   const who = CAST.filter((id) => id === 'shen' || F['met_' + id]);
-  let cur = 0;
-  const off = pushLayer(() => {
-    const P = PEOPLE[who[cur]], rows = wrap(P.about || '', 250), f = faceOf(who[cur]);
-    windowBox(206, 34, 266, rows.length * 16 + 92);
-    if (f) { ctx.fillStyle = '#0c1020'; ctx.fillRect(218, 44, 52, 52); ctx.drawImage(f, 220, 46); }
-    text(P.name, 282, 48, '#ffe8a8');
-    rows.forEach((r, i) => text(r, 218, 104 + i * 16, '#e8e8f0'));
-  });
-  await menu(who.map((id) => ({ label: PEOPLE[id].name })), 8, 34, { w: 192, title: '人物', onMove: (k) => { cur = k; } });
-  off();
+  await menu(who.map((id) => ({ label: PEOPLE[id].name, desc: PEOPLE[id].about })), 8, 34, { w: 192, title: '人物' });
 }
+// the reading layer's face and size (kept for next time)
+const SIZES = ['小', '中', '大', '特大'];
+export async function readingSettings() {
+  let k = 0;
+  for (;;) {
+    k = await menu([{ label: '字型', right: prefs.face === 'serif' ? '明體（書本）' : '黑體（清晰）' }, { label: '字級', right: SIZES[prefs.size] }, { label: '完成' }], 0, 0, { title: '閱讀設定　天上的星星，每一顆都是一個太陽。', start: k });
+    if (k < 0 || k === 2) return;
+    if (k === 0) prefs.face = prefs.face === 'serif' ? 'sans' : 'serif';
+    if (k === 1) prefs.size = (prefs.size + 1) % SIZES.length;
+    applyPrefs();
+  }
+}
+
 // every passage read so far, by chapter, to read again
 export async function bookScreen(all = false) {
   const ids = Object.keys(TEXT).filter((id) => all || S.read.includes(id));

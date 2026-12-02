@@ -147,7 +147,7 @@ const ch3 = [
         town: () => townDay(),
         curio: () => ({ actors: [{ id: 'tan', x: 8, y: 5, dir: 'left', talk: () => say([['tan', '去吧去吧。查到什麼，回來說給我聽。']]) }] }),
         tavern: () => ({
-          actors: [{ id: 'wine', x: 4, y: 3, dir: 'down', talk: async () => {
+          actors: [{ id: 'wine', x: 6, y: 4, dir: 'down', talk: async () => {
             if (!F.needWine) return say([['wine', '客官，喝酒還是吃飯？'], ['shen', '路過，路過。']]);
             if (F.wine) return say([['wine', '那罈女兒紅可是二十年的陳釀，客官慢慢喝。']]);
             const k = await choose('老闆娘：「客官要什麼酒？」', ['最好的女兒紅，來一罈。', '一壺燒刀子。', '算了。']);
@@ -196,7 +196,7 @@ const caught = async () => {
   return 'reset';
 };
 const ch4 = [
-  async () => { stage('town', [14, 25, 'right'], [{ id: 'xiaoyu', x: 13, y: 25, dir: 'right' }], { night: 0.8 }); stopMusic(0.5); await read('c4_open'); },
+  async () => { stage('town', [14, 26, 'right'], [{ id: 'xiaoyu', x: 13, y: 26, dir: 'right' }], { night: 0.8 }); stopMusic(0.5); await read('c4_open'); },
   async () => {
     let lead;
     await walk({
@@ -258,7 +258,7 @@ const TOPICS = [
   { label: '這塊石頭是什麼？你要做什麼？', id: 'c5_q_core', clue: 'core' },
 ];
 const ch5 = [
-  async () => { stage('study', [4, 4, 'left'], [{ id: 'ye', x: 2, y: 3, dir: 'down' }, { id: 'xuan', x: 3, y: 3, dir: 'down', sit: true }, { id: 'xiaoyu', x: 6, y: 4, dir: 'left' }]); playMusic('sad'); await read('c5_open'); },
+  async () => { stage('study', [4, 3, 'left'], [{ id: 'ye', x: 3, y: 3, dir: 'down', anim: 'hurt', frame: 5 }, { id: 'xuan', x: 3, y: 4, dir: 'up', sit: true }, { id: 'xiaoyu', x: 5, y: 3, dir: 'left' }]); playMusic('sad'); await read('c5_open'); },
   async () => {
     world.tint = 'rgba(80,140,200,0.12)';
     await say([['voice', '……問吧。我能說話的時間，不多了。'], ['#', '（向阿玄發問。四個問題都要問。）']]);

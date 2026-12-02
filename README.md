@@ -16,6 +16,9 @@ of the sky as it was nine hundred years ago.
   the right clue.
 - **The night.** Follow the cat past the watch, and slip into the Jin house, keeping out of the lantern light.
 - **Fights told in choices,** and at the end a duel of minds won with the clues you gathered.
+- **A reading layer** for the pages, talk, questions and menus: a book face (Noto Serif TC, or Noto Sans TC) at a
+  size suited to the screen, so phones read like a book app; tap the right of a page to turn it, the left to turn
+  back. Face and size can be changed in 筆記 → 閱讀設定 or on the title.
 - Five save files, saving anywhere you can walk.
 
 Controls: arrows move, Z / Enter look and talk, X back, C (or the 筆記 button) the notebook, Shift run, M music.

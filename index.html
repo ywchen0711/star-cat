@@ -12,6 +12,8 @@
 <meta name="theme-color" content="#05060c">
 <script src="/hub.js" defer data-pos="bottom-left"></script>
 <link rel="preload" href="fonts/Cubic_11.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500&family=Noto+Serif+TC:wght@400;600&display=swap">
 <style>
   @font-face { font-family: Cubic11; src: url(fonts/Cubic_11.woff2) format('woff2'); font-display: block; }
   html, body { margin: 0; height: 100%; background: #05060c; overflow: hidden; touch-action: none; -webkit-user-select: none; user-select: none; }
@@ -47,12 +49,61 @@
     .btn.a { bottom: calc(max(20px, env(safe-area-inset-bottom)) + 64px); } .btn.b { right: calc(max(18px, env(safe-area-inset-right)) + 88px); bottom: calc(max(20px, env(safe-area-inset-bottom)) + 4px); }
   }
   #musicBtn.off::after { content: ''; position: absolute; width: 30px; height: 3px; background: #ff6070; transform: rotate(-45deg); border-radius: 2px; }
+
+  /* the reading layer (js/dom.js): the novel, talk, lists and notes in a book face sized for the screen */
+  body { --fs: 18px; }
+  body[data-size="0"] { --fs: 16px; } body[data-size="1"] { --fs: 18px; } body[data-size="2"] { --fs: 21px; } body[data-size="3"] { --fs: 24px; }
+  @media (min-width: 1100px) and (min-height: 700px) { body[data-size="0"] { --fs: 18px; } body[data-size="1"] { --fs: 21px; } body[data-size="2"] { --fs: 24px; } body[data-size="3"] { --fs: 28px; } }
+  body[data-face="serif"] .rd { font-family: 'Noto Serif TC', 'Songti TC', 'PMingLiU', 'MingLiU', serif; }
+  body[data-face="sans"] .rd { font-family: 'Noto Sans TC', 'PingFang TC', 'Microsoft JhengHei', 'Heiti TC', sans-serif; }
+  .rd { font-size: var(--fs); line-height: 1.8; color: #ece2cc; -webkit-user-select: none; user-select: none; }
+  .rd[hidden] { display: none !important; }
+  body.overlay #touch { display: none !important; }
+  #reader { position: fixed; inset: 0; z-index: 12; background: rgba(16,12,8,0.94); display: flex; flex-direction: column; box-sizing: border-box;
+    padding: max(10px, env(safe-area-inset-top)) max(14px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(14px, env(safe-area-inset-left)); }
+  #reader .rhead { text-align: center; color: #c8a868; font-size: 0.78em; letter-spacing: 0.2em; padding: 2px 44px 6px; border-bottom: 1px solid rgba(200,170,110,0.3); }
+  #reader .rbody { flex: 1; overflow: hidden; width: 100%; max-width: 34em; margin: 0 auto; padding: 0.7em 0.2em 0; box-sizing: border-box; }
+  #reader .rbody.turn { animation: pagein 0.35s ease-out; }
+  @keyframes pagein { from { opacity: 0; transform: translateX(0.6em); } to { opacity: 1; transform: none; } }
+  #reader p { margin: 0 0 0.6em; text-indent: 2em; text-align: justify; }
+  #reader p.cont { text-indent: 0; }
+  #reader p.c { text-indent: 0; text-align: center; color: #c8a868; }
+  #reader .rfoot { display: flex; justify-content: space-between; align-items: center; max-width: 34em; width: 100%; margin: 0 auto; font-size: 0.75em; color: #8a7458; border-top: 1px solid rgba(200,170,110,0.3); padding-top: 4px; }
+  #reader .rnext { color: #c8a868; }
+  #talkbox { position: fixed; z-index: 13; left: 50%; transform: translateX(-50%); bottom: max(10px, env(safe-area-inset-bottom)); width: min(94vw, 780px); box-sizing: border-box;
+    display: flex; gap: 12px; align-items: flex-start; padding: 12px 16px 14px; background: rgba(14,18,40,0.95); border: 2px solid #b8862e; border-radius: 8px; box-shadow: 0 0 0 1px #1a1006, inset 0 0 0 1px rgba(240,212,136,0.35); }
+  #talkbox.below { bottom: auto; }
+  #talkbox .tface { width: 64px; height: 64px; flex: none; image-rendering: pixelated; background: #0c1020; border-radius: 4px; }
+  #talkbox .tmain { flex: 1; min-width: 0; }
+  #talkbox .tname { color: #ffe8a8; font-size: 0.85em; margin-bottom: 2px; }
+  #talkbox .ttext { min-height: 3.6em; }
+  #talkbox.narr .ttext { color: #e8dcc0; }
+  #talkbox.done::after { content: '▼'; position: absolute; right: 12px; bottom: 6px; font-size: 0.6em; color: #ffd870; animation: blink 0.8s steps(2) infinite; }
+  @keyframes blink { 50% { opacity: 0; } }
+  #listbox { position: fixed; inset: 0; z-index: 14; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
+  #listbox .lpanel { width: min(92vw, 600px); max-height: 88vh; display: flex; flex-direction: column; background: rgba(14,18,40,0.97); border: 2px solid #b8862e; border-radius: 8px; padding: 12px; box-sizing: border-box; }
+  #listbox .lt { color: #ffe8a8; font-size: 0.85em; margin-bottom: 4px; }
+  #listbox .lqq { margin-bottom: 8px; }
+  #listbox .lopts { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
+  #listbox button { font: inherit; color: #f4f0e4; text-align: left; background: rgba(40,48,90,0.55); border: 1px solid rgba(184,134,46,0.4); border-radius: 6px; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: baseline; cursor: pointer; line-height: 1.5; }
+  #listbox button .ll { flex: 1; }
+  #listbox button .lr { color: #c8d0ff; font-size: 0.8em; margin-left: 10px; }
+  #listbox button .ld { flex-basis: 100%; color: #b8b8c8; font-size: 0.8em; margin-top: 3px; }
+  #listbox button.on { background: rgba(150,100,30,0.55); border-color: #f0d488; }
+  #listbox button.dis { color: #707080; }
+  #listbox .lback { margin-top: 8px; text-align: center; justify-content: center; background: rgba(30,30,50,0.6); }
+  #notebox { position: fixed; z-index: 15; left: 50%; top: 50%; transform: translate(-50%, -50%); max-width: 90vw; text-align: center; background: rgba(14,18,40,0.97); border: 2px solid #b8862e; border-radius: 8px; padding: 14px 26px; }
+  #notebox .nt { color: #ffe8a8; margin-bottom: 4px; }
 </style>
 </head>
 <body>
 <button id="musicBtn" type="button" aria-label="Music on/off" title="Music on/off (M)">♪</button>
 <canvas id="screen" width="480" height="320"></canvas>
 <div id="sa"></div>
+<div id="reader" class="rd" hidden><div class="rhead"></div><div class="rbody"></div><div class="rfoot"><span class="rprev">‹ 上一頁</span><span class="rnum"></span><span class="rnext">下一頁 ›</span></div></div>
+<div id="talkbox" class="rd" hidden><canvas class="tface" width="48" height="48"></canvas><div class="tmain"><div class="tname"></div><div class="ttext"></div></div></div>
+<div id="listbox" class="rd" hidden><div class="lpanel"><div class="lq"></div><div class="lopts"></div><button class="lback">返回</button></div></div>
+<div id="notebox" class="rd" hidden></div>
 <div id="touch">
   <div class="dpad"><div class="u" data-k="up"></div><div class="l" data-k="left"></div><div class="c"></div><div class="r" data-k="right"></div><div class="d" data-k="down"></div></div>
   <div class="btn b" data-k="b">B</div>
@@ -94,7 +145,7 @@
   if (window.visualViewport) visualViewport.addEventListener('resize', fit);
   addEventListener('gesturestart', (e) => e.preventDefault());
   addEventListener('dblclick', (e) => e.preventDefault());
-  document.addEventListener('touchmove', (e) => e.preventDefault(), { passive: false });
+  document.addEventListener('touchmove', (e) => { if (!(e.target.closest && e.target.closest('.lopts'))) e.preventDefault(); }, { passive: false });
   new MutationObserver(fit).observe(document.body, { attributes: true, attributeFilter: ['class'] });
   fit();
 </script>
