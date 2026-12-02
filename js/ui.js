@@ -133,9 +133,9 @@ export async function talk(lines) {
 
 // ---------- menus ----------
 // options: [{ label, disabled?, right?, color? }]; returns the index chosen, or -1 for back
-export async function menu(options, x, y, { w = 0, title = '', start = 0, onMove = null, cancel = true } = {}) {
+export async function menu(options, x, y, { w = 0, title = '', start = 0, onMove = null, cancel = true, low = false } = {}) {
   if (auto.on && auto.pick) { await frame(); return auto.pick(options.map((o) => o.label), title); }
-  if (!FAST) return listBox(options, { title, start, cancel, onMove, autoPick: (arguments[4] || {}).autoPick });
+  if (!FAST) return listBox(options, { title, start, cancel, onMove, low, autoPick: (arguments[4] || {}).autoPick });
   let i = start;
   const width = w || Math.max(textW(title), ...options.map((o) => textW(o.label) + (o.right ? textW(o.right) + 16 : 0))) + 40, h = options.length * 16 + 14 + (title ? 16 : 0);
   if (x + width > W - 4) x = W - 4 - width;

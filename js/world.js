@@ -9,6 +9,7 @@ import { makeDoll, drawDoll, DIRS } from './doll.js';
 import { drawCat } from './cat.js';
 import { PEOPLE } from './data.js';
 import { MAPS } from './maps.js';
+import { takeRecap } from './dom.js';
 
 const DV = [[0, -1], [-1, 0], [0, 1], [1, 0]];
 const DIRN = { up: 0, left: 1, down: 2, right: 3 };
@@ -190,12 +191,12 @@ export function drawWorld() {
   if (world.night) {
     const L = lightC.x;
     L.globalCompositeOperation = 'source-over'; L.clearRect(0, 0, W, H);
-    L.fillStyle = `rgba(6,10,30,${world.night})`; L.fillRect(0, 0, W, H);
+    L.fillStyle = `rgba(${world.map.nightColor || '6,10,30'},${world.night})`; L.fillRect(0, 0, W, H);
     L.globalCompositeOperation = 'destination-out';
     const glow = (x, y, r, k = 1) => { const g = L.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${k})`); g.addColorStop(1, 'rgba(0,0,0,0)'); L.fillStyle = g; L.fillRect(x - r, y - r, r * 2, r * 2); };
     for (const [x, y, r] of world.map.lights || []) glow(x * T + T / 2 + ox, y * T + oy, (r || 3) * T * (0.96 + Math.sin(clock.t * 7 + x) * 0.04));
     for (const a of world.actors) if (a.lantern && !a.hidden) glow(a.px + T / 2 + ox, a.py + oy, 2.6 * T, 0.85);
-    if (world.player && !world.player.hidden) glow(world.player.px + T / 2 + ox, world.player.py + oy + 8, 2.2 * T, 0.7);
+    if (world.player && !world.player.hidden) glow(world.player.px + T / 2 + ox, world.player.py + oy + 8, (world.map.sight || 2.2) * T, world.map.sight ? 0.95 : 0.7);
     ctx.drawImage(lightC, 0, 0, W, H);
   }
   if (world.tint) { ctx.fillStyle = world.tint; ctx.fillRect(0, 0, W, H); }
@@ -258,6 +259,7 @@ export async function explore(cfg) {
         if (st) { await st.fn(st); await frame(); continue; }
       }
       // (after anything done, a frame passes, so the same press is never taken twice)
+      if (await takeRecap()) { await frame(); continue; }
       if (input.pressed('menu') && world.hooks.menu) { await world.hooks.menu(); await frame(); continue; }
       if (input.pressed('a')) {
         const fx = p.x + DV[p.dir][0], fy = p.y + DV[p.dir][1];
@@ -296,6 +298,7 @@ function hopExit(target) {
 function dirTo(cells, adjacent) {
   const p = world.player, G = world.g, has = (x, y) => cells.some(([cx, cy]) => cx === x && cy === y);
   const exits = MAPS[world.id].exits || [], door = (x, y) => exits.some((e) => e.at[0] === x && e.at[1] === y);
+  const avoid = (x, y) => world.spots.some((s) => s.avoid && s.at[0] === x && s.at[1] === y);
   const goal = (x, y) => (adjacent ? !has(x, y) && [0, 1, 2, 3].some((d) => has(x + DV[d][0], y + DV[d][1])) : has(x, y));
   const prev = new Map([[p.x + ',' + p.y, null]]), q = [[p.x, p.y]];
   let end = null;
@@ -307,6 +310,7 @@ function dirTo(cells, adjacent) {
       if (prev.has(k) || nx < 0 || ny < 0 || nx >= G.w || ny >= G.h) continue;
       if (blocked(nx, ny, p) && !(goal(nx, ny) && !adjacent)) continue;
       if (door(nx, ny) && !goal(nx, ny)) continue;
+      if (avoid(nx, ny)) continue;
       prev.set(k, [x, y, d]); q.push([nx, ny]);
     }
   }

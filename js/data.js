@@ -31,11 +31,29 @@ export const PEOPLE = {
   xuan: { name: '阿玄', cat: 'xuan', about: '葉老先生的黑貓。金黃的眼睛，額心一點白，像一顆星。' },
   voice: { name: '阿玄', cat: 'xuanlit' },
   shuang: { name: '霜', cat: 'shuang', about: '金萬貫的白貓。眼睛藍得像冬天的冰。' },
+  // 《三日之後》
+  wen: { name: '溫老爹', base: ['body_male_bronze', 'head_m_elder_light', 'beard_gray', 'vest_m_brown', 'pants_m_tan', 'shoes_m_black'],
+    about: '柳巷的船家，撐了一輩子的渡船。一張臉被江風吹得像老樹皮，話不多。' },
+  heng: { name: '阿蘅', base: ['body_female_light', 'head_f_light_green', 'hair_long_raven', 'tunic_f_blue', 'pants_f_tan', 'shoes_f_black'],
+    about: '溫老爹的女兒，十七歲，從小在船上長大。上個月在回水灣的霧裡失蹤了三天，回來時說自己只出去了一個時辰。' },
+  sichen: { name: '司辰', base: ['body_male_light', 'head_m_light_blue', 'hair_bedhead_platinum', 'shirt_m_white', 'pants_m_white', 'boots_m_black', 'cape_white'],
+    about: '霧中銀塔裡的白衣人，自稱從一千年以後來。「司辰」是他的職位，不是名字——他已經忘了自己原來叫什麼。' },
 };
 // who is written in the notebook's list of people, once met (flag: met_<id>)
 export const CAST = ['shen', 'xuan', 'he', 'ye', 'tan', 'xiaoyu', 'lu', 'jin', 'shuang', 'tieniu', 'huang', 'zhou'];
+export const CASTS = { starcat: CAST, letters: ['shen', 'xiaoyu', 'zhou', 'wen', 'heng', 'tan', 'lu', 'huang', 'sichen'] };
 
+// the books on the shelf: the title screen offers each, and the save files say which one they hold
+export const BOOKS = {
+  starcat: { name: '星貓記', sub: '沈奇異聞錄之一', desc: '老秀才養了一隻四十一年不老的黑貓，地板上的抓痕，竟是九百年前的星空。' },
+  letters: { name: '三日之後', sub: '沈奇異聞錄之二', desc: '一天早上，沈奇在書桌上發現一封自己筆跡的信，落款是三天之後：「別讓小雨上溫家的船。那面鏡子，不要碰。」' },
+};
+export const TITLES = {
+  letters: ['序章　桌上的信', '第一章　我的筆跡', '第二章　阿蘅的鏡子', '第三章　回水灣', '第四章　霧夜行舟', '第五章　司辰', '第六章　一封信的重量', '第七章　錨', '尾聲'],
+};
 export const CH_TITLES = ['序章　信不信由你', '第一章　樓上的抓聲', '第二章　畫中的貓', '第三章　架閣庫', '第四章　夜行北山', '第五章　玄', '第六章　七星燈', '第七章　金府夜探', '第八章　星落之夜', '尾聲'];
+
+TITLES.starcat = CH_TITLES;
 
 // ---------- the clues ----------
 export const CLUES = {
@@ -56,5 +74,16 @@ export const CLUES = {
   lamps: { name: '葉老的批註', text: '葉老先生在《步天歌》最後一頁寫了一行小字：「玄之星序：自天樞始，循斗杓而行，至搖光；終於無名之客星。」' },
   ledger: { name: '金家祖訓', text: '金家祠堂裡的祖訓第一條：「凡大事，問白貓。」金萬貫的書房裡，一本帳冊記著一百八十年來每一筆大買賣，旁邊都註著一個「霜」字。' },
   confess: { name: '金萬貫的話', text: '金萬貫說：他從小就做同一個夢，夢裡有個冰冷的聲音告訴他該買什麼、該賣什麼。他的父親、祖父，都做過同樣的夢。' },
+  l_letter: { name: '桌上的信', text: '「沈奇：十七日夜裡，無論如何，別讓小雨上溫家的船。還有，那面鏡子，不要碰。——沈奇，九月十八日」今天才九月十五。' },
+  l_hand: { name: '我的筆跡', text: '信上是我的字，連「之」字拖得太長、「無」字四點連成一橫的毛病都一樣。紙是我慣用的竹紙，濕過又乾了，有一股河水的腥味。' },
+  l_zhou: { name: '老周看見的人', text: '打更的老周說：昨夜三更，他看見「我」渾身濕透，站在我家門口，彎腰把一樣東西塞進門縫，然後往江邊走了。那時我明明在床上睡覺。' },
+  l_vanish: { name: '阿蘅的三天', text: '阿蘅撐船進了回水灣的霧裡，她覺得只過了一個時辰，岸上卻已經過了三天。' },
+  l_tower: { name: '霧中之塔', text: '阿蘅說：霧裡沒有聲音，心跳變得很慢。霧中央的沙洲上有一座銀色的塔，塔裡一個白衣男人坐在井邊，說他在等人，「不是你」。' },
+  l_mirror: { name: '那面鏡子', text: '阿蘅從塔裡撿回來的圓鏡，照不出人的臉。我碰了它，看見三天之後的事：霧裡的小雨被銀光吞沒，一動也不動；還有渾身濕透、站在自家門口的我。' },
+  l_fang: { name: '方大的三年', text: '災異志：一百二十年前九月，船家方大入回水灣的霧中，「自言一夜」，歸來時岸上已過三年，容貌一點未改。' },
+  l_lu: { name: '陸放的筆記', text: '八十年前讀書人陸放夜泊回水灣：「水中有塔，其色如銀，塔中有人，白衣，自言自千載之後來，候一人。」' },
+  l_cycle: { name: '六十年一霧', text: '黃廟祝說：回水灣的大霧六十年一回，總在九月十七的夜裡起，十八的傍晚散。今年正好是第六十年。' },
+  l_well: { name: '塔中的井', text: '司辰說：從井裡扔下去的東西，會落在三天以前的河面上。我收到的信，就是從這口井裡出去的——它從三天之後來。' },
+  l_anchor: { name: '錨的三環', text: '司辰說：外環釘住「來處」，中環釘住「此刻」，內環釘住「去處」。釘錯了，井擰出的結就會散，信就到不了它該去的地方。' },
   want: { name: '霜的打算', text: '霜不想回去。牠要用舟心的力量，把自己永遠搬進一個人的身體裡——不再是貓，而是人，而且永遠不死。' },
 };

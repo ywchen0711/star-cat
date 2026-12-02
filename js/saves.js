@@ -4,7 +4,7 @@ import { ctx, W, H, text, windowBox, HAND } from './gfx.js';
 import { input } from './input.js';
 import { frame, clock, pushLayer } from './core.js';
 import { sfx } from './audio.js';
-import { CH_TITLES } from './data.js';
+import { TITLES, BOOKS } from './data.js';
 import { listBox } from './dom.js';
 
 export const SLOTS = 5;
@@ -31,7 +31,8 @@ export function latest() {
 }
 function describe(s) {
   if (!s) return ['（空白）', ''];
-  const where = s.ch >= CH_TITLES.length ? '全書完' : CH_TITLES[s.ch];
+  const b = s.book || 'starcat', T = TITLES[b];
+  const where = '《' + BOOKS[b].name + '》' + (s.ch >= T.length ? '全書完' : T[s.ch]);
   const d = new Date(s.when || 0), when = s.when ? `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}` : '';
   return [where, ['線索 ' + (s.clues || []).length + ' 條', '已讀 ' + (s.read || []).length + ' 節', when].join('　')];
 }

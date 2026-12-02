@@ -57,7 +57,7 @@ export const MAPS = {
     ],
     lights: [[29, 10, 3], [29, 14, 3], [33, 7, 3], [33, 16, 3], [12, 24, 3], [22, 24, 3], [29, 24, 3], [5, 12, 3], [17, 8, 2], [25, 8, 2], [37, 13, 2], [37, 22, 2]],
     exits: [
-      { at: [5, 25], to: 'shen', pos: [5, 6, 'up'] }, { at: [13, 25], to: 'shop', pos: [6, 7, 'up'] },
+      { at: [5, 25], to: 'shen', pos: [5, 6, 'up'] }, { at: [13, 25], to: 'shop', pos: [6, 7, 'up'] }, { at: [21, 25], to: 'wen', pos: [5, 6, 'up'] },
       { at: [17, 9], to: 'curio', pos: [6, 7, 'up'] }, { at: [25, 9], to: 'tavern', pos: [6, 7, 'up'] },
       { at: [37, 14], to: 'archive', pos: [7, 8, 'up'] }, { at: [37, 23], to: 'temple', pos: [7, 9, 'up'] },
       { at: [6, 12], to: 'jinfu', pos: [11, 15, 'up'], sound: 'gate' },
@@ -132,3 +132,28 @@ MAPS.hill = { name: '北山・觀星台', rows: rows(hill), base: 'grass', legen
     ['pine', 2, 14], ['pine', 14, 13], ['pine', 4, 20], ['pine', 13, 21], ['pine', 1, 25], ['pine', 15, 26], ['tallpine', 5, 17], ['rock', 12, 17], ['rock2', 5, 24], ['deadtree', 14, 9], ['stump', 11, 25], ['shrooms', 7, 19, { walk: true }],
   ],
   exits: [{ at: [8, 29], to: 'town', pos: [31, 1, 'down'], sound: 'step' }, { at: [9, 29], to: 'town', pos: [31, 1, 'down'], sound: 'step' }, { at: [10, 29], to: 'town', pos: [31, 1, 'down'], sound: 'step' }] };
+
+// ---------- 《三日之後》: the boatman's house, the bay in the fog, the silver tower ----------
+const wenR = room(11, 8, 5);
+MAPS.wen = { name: '溫家', rows: rows(wenR), ...INSIDE(), solid: '#',
+  props: [['bed2', 1, 4], ['table', 4, 5], ['barrel', 9, 2], ['stove', 7, 2], ['plant', 9, 6]],
+  exits: [{ at: [5, 7], to: 'town', pos: [21, 26, 'down'] }] };
+
+// sandbars winding through the water to the tower; the fog hides all but a little round you
+const bay = grid(30, 24, 'w');
+for (const [x, y, w, h] of [
+  [14, 20, 1, 4], [14, 13, 1, 1], [8, 19, 15, 1], [8, 16, 1, 4], [21, 16, 1, 4], [8, 16, 14, 1], [14, 14, 1, 3], [3, 14, 12, 1], [3, 11, 1, 4],
+  [3, 11, 7, 1], [9, 9, 1, 3], [4, 9, 6, 1], [4, 5, 1, 5], [13, 12, 13, 1], [25, 5, 1, 8], [14, 7, 1, 4], [14, 10, 7, 1], [19, 8, 1, 3],
+  [19, 8, 7, 1], [8, 7, 7, 1], [8, 7, 1, 3], [4, 5, 22, 1], [14, 4, 2, 2], [11, 0, 8, 5],
+]) rect(bay, x, y, w, h, 's');
+MAPS.bay = { name: '回水灣', rows: rows(bay), base: 'water', legend: { s: 'sand', w: 'water' }, order: ['sand'], solid: 'w', bg: '#dfe4ea',
+  night: 0.94, nightColor: '214,220,228', sight: 2.6,
+  props: [['spirecone', 12, 3, { sink: 0 }], ['reeds', 9, 19, { walk: true }], ['reeds', 20, 16, { walk: true }], ['reeds', 3, 13, { walk: true }], ['rock2', 22, 18], ['darkrock', 1, 8], ['rock', 26, 2]],
+  block: [[12, 2], [13, 2], [14, 2], [12, 3], [13, 3], [14, 3]],
+  exits: [{ at: [13, 4], to: 'tower', pos: [7, 9, 'up'] }] };
+
+const towerR = room(15, 11, 7);
+MAPS.tower = { name: '銀塔', rows: rows(towerR), ...INSIDE('slate', 'white'), solid: '#', bg: '#0c1018',
+  props: [['well', 3, 7]],
+  block: [[6, 3], [7, 3], [8, 3], [6, 4], [7, 4], [8, 4]],
+  exits: [{ at: [7, 10], to: 'bay', pos: [13, 5, 'down'] }] };

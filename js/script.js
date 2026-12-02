@@ -4,19 +4,26 @@ import { ctx, W, H, text, textW, windowBox, HAND } from './gfx.js';
 import { input } from './input.js';
 import { frame, clock, pushLayer, view } from './core.js';
 import { sfx, playMusic } from './audio.js';
-import { CLUES, PEOPLE, CAST, CH_TITLES } from './data.js';
+import { CLUES, PEOPLE, CASTS, CH_TITLES, TITLES } from './data.js';
 import { novel, talk, menu, notice, choose, wrap, fade, faceOf, FAST, auto } from './ui.js';
 import { world, enter, explore, place, makeActor } from './world.js';
 import { TEXT1 } from './text1.js';
 import { TEXT2 } from './text2.js';
 import { TEXT3 } from './text3.js';
+import { TEXTL1 } from './textL1.js';
+import { TEXTL2 } from './textL2.js';
 import { slotScreen } from './saves.js';
-import { prefs, applyPrefs, readerPages } from './dom.js';
+import { prefs, applyPrefs, readerPages, recap } from './dom.js';
 import { SUMMARY } from './summary.js';
 
-export const TEXT = { ...TEXT1, ...TEXT2, ...TEXT3 };
+export const TEXT = { ...TEXT1, ...TEXT2, ...TEXT3, ...TEXTL1, ...TEXTL2 };
+// the passages of the second book, 《三日之後》, are named with a leading L
+export const bookOf = (id) => (id.startsWith('L') ? 'letters' : 'starcat');
 // which chapter a passage belongs to, from its name (p_ the prologue, c1_ .. c8_, e_ the epilogue)
-export const chapterOf = (id) => (id.startsWith('p_') ? 0 : id.startsWith('e_') ? 9 : +id.slice(1, id.indexOf('_')));
+export const chapterOf = (id) => { const b = bookOf(id), k = b === 'letters' ? id.slice(1) : id; return k.startsWith('p_') ? 0 : k.startsWith('e_') ? TITLES[b].length - 1 : +k.slice(1, k.indexOf('_')); };
+// the chapter titles of the book being read
+export const titles = () => TITLES[S.book || 'starcat'];
+const inBook = (id) => bookOf(id) === (S.book || 'starcat');
 
 // the state of a game: chapter, step, flags, clues, passages read, where you stood when it was saved
 export const S = { ch: 0, step: 0, flags: {}, clues: [], read: [], pos: null };
@@ -29,7 +36,7 @@ export function reset(from = {}) {
 // ---------- the novel ----------
 export async function read(id) {
   if (!S.read.includes(id)) S.read.push(id);
-  await novel(TEXT[id], { title: CH_TITLES[chapterOf(id)] });
+  await novel(TEXT[id], { title: TITLES[bookOf(id)][chapterOf(id)] });
 }
 // a map shown behind the pages (and the people standing on it)
 export function stage(map, at, actors = [], opts = {}) {
@@ -72,7 +79,7 @@ export async function deduce(q, answer, { hint = '再想想看……', right = n
 export class LoadSignal { constructor(state) { this.state = state; } }
 export async function notebook() {
   for (;;) {
-    const i = await menu([{ label: '線索' }, { label: '人物' }, { label: '前情摘要' }, { label: '書冊（重讀小說）' }, { label: '存檔' }, { label: '讀取存檔' }, { label: '閱讀設定（字型、字級、劇情模式）' }, { label: '返回' }], W - 170, 8, { w: 160, title: CH_TITLES[S.ch] + (prefs.auto ? '　［劇情模式］' : '') });
+    const i = await menu([{ label: '線索' }, { label: '人物' }, { label: '前情摘要' }, { label: '書冊（重讀小說）' }, { label: '存檔' }, { label: '讀取存檔' }, { label: '閱讀設定（字型、字級、劇情模式）' }, { label: '返回' }], W - 170, 8, { w: 160, title: titles()[S.ch] + (prefs.auto ? '　［劇情模式］' : '') });
     if (i < 0 || i === 7) return;
     if (i === 0) { if (S.clues.length) await pickClue('線索（' + S.clues.length + '）'); else await notice(['筆記', '還沒有記下任何線索。']); }
     if (i === 1) await peopleBook();
@@ -84,7 +91,7 @@ export async function notebook() {
   }
 }
 export async function peopleBook() {
-  const who = CAST.filter((id) => id === 'shen' || F['met_' + id]);
+  const who = CASTS[S.book || 'starcat'].filter((id) => id === 'shen' || F['met_' + id]);
   await menu(who.map((id) => ({ label: PEOPLE[id].name, desc: PEOPLE[id].about })), 8, 34, { w: 192, title: '人物' });
 }
 // the reading layer's face and size (kept for next time)
@@ -103,24 +110,26 @@ export async function readingSettings() {
 
 // the story so far: a summary of every passage read, chapter by chapter
 export async function summaryScreen() {
-  const ids = Object.keys(TEXT).filter((id) => S.read.includes(id) && SUMMARY[id]);
+  const ids = Object.keys(TEXT).filter((id) => inBook(id) && S.read.includes(id) && SUMMARY[id]);
   if (!ids.length) { await notice(['前情摘要', '故事還沒開始呢。']); return; }
   let src = '', ch = -1;
-  for (const id of ids) { if (chapterOf(id) !== ch) { ch = chapterOf(id); src += '\n\n＊' + CH_TITLES[ch] + '\n\n'; } src += SUMMARY[id] + '\n\n'; }
+  for (const id of ids) { if (chapterOf(id) !== ch) { ch = chapterOf(id); src += '\n\n＊' + titles()[ch] + '\n\n'; } src += SUMMARY[id] + '\n\n'; }
   if (FAST) await novel(src, { title: '前情摘要' }); else await readerPages(src, '前情摘要　（到目前為止）');
 }
 
+recap.show = () => summaryScreen();
+
 // every passage read so far, by chapter, to read again
 export async function bookScreen(all = false) {
-  const ids = Object.keys(TEXT).filter((id) => all || S.read.includes(id));
+  const ids = Object.keys(TEXT).filter((id) => inBook(id) && (all || S.read.includes(id)));
   if (!ids.length) { await notice(['書冊', '還沒有讀過任何一頁。']); return; }
   const chs = [...new Set(ids.map(chapterOf))];
   let c = 0;
   for (;;) {
-    c = await menu(chs.map((n) => ({ label: CH_TITLES[n], right: ids.filter((id) => chapterOf(id) === n).length + ' 節' })), W / 2 - 120, 20, { w: 240, title: '書冊　' + (all ? '全書' : '已讀的章節'), start: Math.max(0, c) });
+    c = await menu(chs.map((n) => ({ label: titles()[n], right: ids.filter((id) => chapterOf(id) === n).length + ' 節' })), W / 2 - 120, 20, { w: 240, title: '書冊　' + (all ? '全書' : '已讀的章節'), start: Math.max(0, c) });
     if (c < 0) return;
     const list = ids.filter((id) => chapterOf(id) === chs[c]);
-    for (const id of list) await novel(TEXT[id], { title: CH_TITLES[chs[c]] });
+    for (const id of list) await novel(TEXT[id], { title: titles()[chs[c]] });
   }
 }
 
@@ -134,11 +143,11 @@ export async function walk(cfg) {
 
 // ---------- fights told in choices ----------
 // beats: [{ say: text, opts: [...], right: index, ok: text, bad: text }]; three blows and you go down (and try again)
-export async function fight(beats, { hp = 3, lose = '眼前一黑，我重重地摔在地上……再來一次！' } = {}) {
-  playMusic('battle');
+export async function fight(beats, { hp = 3, lose = '眼前一黑，我重重地摔在地上……再來一次！', label = '氣力', music = 'battle' } = {}) {
+  playMusic(music);
   for (;;) {
     let life = hp, dead = false;
-    const off = pushLayer(() => { windowBox(8, 8, 96, 24); text('氣力', 16, 14, '#ffd0a0'); for (let i = 0; i < hp; i++) text(i < life ? '●' : '○', 52 + i * 14, 14, i < life ? '#ff7060' : '#605058'); });
+    const off = pushLayer(() => { windowBox(8, 8, 96, 24); text(label, 16, 14, '#ffd0a0'); for (let i = 0; i < hp; i++) text(i < life ? '●' : '○', 52 + i * 14, 14, i < life ? '#ff7060' : '#605058'); });
     for (const b of beats) {
       await say([['#', b.say]]);
       auto.right = b.right;

@@ -1,6 +1,13 @@
-# 星貓記 Star Cat
+# 沈奇異聞錄 Star Cat
 
-An original mystery novel you read and walk through, in Chinese: 《星貓記・沈奇異聞錄》.
+Original mystery novels you read and walk through, in Chinese: 《沈奇異聞錄》, two books so far.
+
+- **之一《星貓記》**: a black cat that has not aged in forty-one years, and a map of the sky nine hundred years ago.
+- **之二《三日之後》**: a letter in Shen Qi's own hand, dated three days in the future — "don't let Xiaoyu on the
+  Wen boat; don't touch the mirror" — a bay where fog rises once in sixty years and time runs slow, and a silver tower
+  where a man from a thousand years on has been waiting.
+
+The first book:
 
 Shen Qi, a man who cannot leave a strange thing alone, is asked by his neighbour to look into a scratching noise
 upstairs. The old scholar who lives there keeps a black cat with a white star on its brow — a cat that walked into his
@@ -21,7 +28,8 @@ of the sky as it was nine hundred years ago.
   back. Face and size can be changed in 筆記 → 閱讀設定 or on the title.
 - **Story mode (劇情模式).** For readers who only want the story: the computer walks, looks, deduces, sneaks and
   fights, step by step, and you turn the pages. Chosen when a game starts, switched at any time in 閱讀設定.
-- **The story so far (前情摘要)** in the notebook, a few lines for every passage read, offered when a saved game
+- **The story so far (前情摘要)**: the 回顧 button (or R) opens it at any moment of play, even in the middle of a page
+  or a line of talk, and it is in the notebook, a few lines for every passage read, offered when a saved game
   is taken up again.
 - Five save files, saving anywhere you can walk.
 
