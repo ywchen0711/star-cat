@@ -104,7 +104,9 @@ export async function talk(lines) {
   for (const L of lines) {
     const narr = L[0] === '#', anon = L[0] === '@';
     const name = narr ? '' : anon ? L[1] : (PEOPLE[L[0]] || { name: L[0] }).name, str = anon ? L[2] : L[1];
-    if (!FAST) { await talkBox(name, narr || anon ? null : faceOf(L[0]), str, narr); continue; }
+    // who is speaking, for the voice: a woman, a man, or Xuan in the mind
+    const P = PEOPLE[L[0]] || {}, who = narr ? '' : P.cat ? (L[0] === 'voice' || P.cat === 'xuanlit' ? 'cat' : 'cat') : (P.base || []).some((b) => /female/.test(b)) ? 'f' : 'm';
+    if (!FAST) { await talkBox(name, narr || anon ? null : faceOf(L[0]), str, narr, who); continue; }
     const face = narr || anon ? null : faceOf(L[0]), rows = wrap(str, face ? 362 : 430);
     let shown = FAST ? str.length : 0;
     const off = pushLayer(() => {

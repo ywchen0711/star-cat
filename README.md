@@ -35,6 +35,10 @@ of the sky as it was nine hundred years ago.
   a steady male Mandarin voice where the device has one (Edge's YunJhe, Windows' Zhiwei, Apple's Li-mu), Taiwan's
   first; read to the end, a page turns by itself, so with the story mode the whole book plays hands-free. Speed and
   voice in 閱讀設定; the 🔊 button on every page switches reading on and off.
+  The reading follows the text's shape: breaths at commas, stops at full stops, longer pauses between paragraphs
+  and after headings, ellipses and dashes as pauses; speech in the prose a shade livelier than the narration; the
+  women of the story in a woman's voice and Xuan's voice in the mind slow and deep; natural (neural) voices preferred;
+  a few words the voices get wrong written as they should sound (沈 the surname, shěn).
 - **The story so far (前情摘要)**: the 回顧 button (or R) opens it at any moment of play, even in the middle of a page
   or a line of talk, and it is in the notebook, a few lines for every passage read, offered when a saved game
   is taken up again.

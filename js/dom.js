@@ -10,7 +10,7 @@ const KEY = 'starcat-reading';
 // the reader's settings: face (serif 明體 / sans 黑體), size (0 small .. 3 largest), and auto: the story mode, where the
 // computer walks, looks, answers and fights, and the player only reads
 // tts: read aloud; ttsAuto: when a page or a line has been read, go on by itself (with the story mode, a book to listen to)
-export const prefs = { face: 'serif', size: 1, auto: false, tts: false, ttsAuto: false, rate: 1, voice: '' };
+export const prefs = { face: 'serif', size: 1, auto: false, tts: false, ttsAuto: false, rate: 1, voice: '', cast: true };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* private mode */ }
 export function applyPrefs() {
   document.body.dataset.face = prefs.face; document.body.dataset.size = prefs.size;
@@ -34,7 +34,7 @@ export function zhVoices() {
 export const MALE = /YunJhe|Zhiwei|Yunxi|Yunyang|Yunjian|Yunze|Yunfeng|Yunhao|Yunye|Kangkang|Li-?mu|Lì-mù|Liang|\bmale\b|男/i;
 export const isMale = (v) => !!v && MALE.test(v.name) && !/female|女/i.test(v.name);
 function bestVoice(z) {
-  const score = (v) => (isMale(v) ? 100 : 0) + (/Natural|Neural|Enhanced|Premium/i.test(v.name) ? 20 : 0) + (/TW|Hant/i.test(v.lang) ? 10 : 0);
+  const score = (v) => (isMale(v) ? 100 : 0) + (/Natural|Neural|Enhanced|Premium|Online/i.test(v.name) ? 30 : 0) + (/TW|Hant/i.test(v.lang) ? 10 : 0);
   return z.slice().sort((a, b) => score(b) - score(a))[0] || null;
 }
 export const pickVoice = () => { const z = zhVoices(); return z.find((v) => v.name === prefs.voice) || bestVoice(z); };
@@ -47,29 +47,76 @@ function duck(on) {
   setVolumes();
 }
 export function stopSpeak() { speechId++; if (tts.supported) synth.cancel(); duck(false); }
-// reads a text aloud a sentence at a time (long utterances are cut short by some browsers); resolves true when it has
-// been read to the end, false when stopped
-export function speak(text) {
+// a woman's voice for the women of the story: the natural ones and Taiwan's first
+export function femaleVoice() {
+  const z = zhVoices().filter((v) => !isMale(v));
+  const score = (v) => (/Natural|Neural|Enhanced|Premium/i.test(v.name) ? 20 : 0) + (/TW|Hant/i.test(v.lang) ? 10 : 0);
+  return z.sort((a, b) => score(b) - score(a))[0] || null;
+}
+// words the voices tend to say wrongly, written as they should sound (沈 the surname is shěn, not chén)
+const SAY = [[/沈/g, '審']];
+// The text laid out the way a reader would read it: paragraphs (split by line breaks; a short line with no closing
+// stop is a heading), within them the narration and the quoted speech, within those the sentences. Each piece knows
+// how long a breath to take after it: a little at a comma, more at a full stop, more again at the end of a paragraph,
+// most after a heading; ellipses and dashes are pauses, not words.
+function shape(text) {
+  const out = [];
+  for (let para of String(text).split(/\n+/)) {
+    para = para.replace(/[＊]/g, '').replace(/\s+/g, '').trim();
+    if (!para) continue;
+    for (const [re, to] of SAY) para = para.replace(re, to);
+    const heading = para.length <= 18 && !/[。！？」』]$/.test(para);
+    if (heading) { out.push({ t: para.replace(/　/g, '，'), kind: 'head', gap: 900 }); continue; }
+    for (const run of para.split(/(「[^」]*」?|『[^』]*』?)/).filter(Boolean)) {
+      const quote = /^[「『]/.test(run), body = run.replace(/[「」『』]/g, '');
+      const parts = body.match(/[^。！？；…—]+(?:[。！？；]+|…+|—+)?/g) || [body];
+      let cur = '';
+      for (const piece of parts) {
+        cur += piece;
+        // short bits ride along with the next, so the voice does not stop and start too often
+        if (cur.replace(/[，、。！？；…—]/g, '').length < 6 && piece !== parts[parts.length - 1]) continue;
+        const end = cur.slice(-1), gap = /[。！？]/.test(end) ? 260 : /[…—]/.test(end) ? 380 : /；/.test(end) ? 200 : 90;
+        const t = cur.replace(/…+/g, '，').replace(/—+/g, '，').replace(/，+$/, '');
+        if (t.replace(/[，、。！？；]/g, '')) out.push({ t, kind: quote ? 'quote' : 'narr', gap });
+        cur = '';
+      }
+      // where speech and narration meet, a breath
+      if (out.length) out[out.length - 1].gap = Math.max(out[out.length - 1].gap, quote ? 280 : 170);
+    }
+    if (out.length) out[out.length - 1].gap = Math.max(out[out.length - 1].gap, 650);
+  }
+  return out;
+}
+// how each kind of piece is voiced: the narrator steady; speech in the prose a shade livelier; a woman of the story in
+// a woman's voice (or, with none on the device, a little higher); Xuan's voice in the mind slow and deep
+function voiceFor(kind, who) {
+  const male = pickVoice();
+  const base = { v: male, rate: 0.92, pitch: isMale(male) ? 0.85 : 0.6 };
+  if (who === 'cat') return { ...base, rate: 0.8, pitch: base.pitch * 0.82 };
+  if (who === 'f' && prefs.cast !== false) { const f = femaleVoice(); return f ? { v: f, rate: 0.98, pitch: 1 } : { ...base, pitch: base.pitch + 0.25, rate: 0.98 }; }
+  if (kind === 'quote' || who === 'm') return { ...base, rate: 0.97, pitch: base.pitch + 0.05 };
+  return base;
+}
+// reads a text aloud piece by piece (long utterances are cut short by some browsers); who: 'f' a woman speaking, 'm'
+// a man, 'cat' Xuan. Resolves true when it has been read to the end, false when stopped.
+export function speak(text, who = '') {
   if (!prefs.tts || !tts.supported) return Promise.resolve(true);
   stopSpeak();
-  const my = ++speechId, plain = String(text).replace(/[＊　\s]+/g, ' ').trim();
-  if (!plain) return Promise.resolve(true);
-  const parts = plain.match(/[^。！？；…]+[。！？；…」』]*/g) || [plain], chunks = [];
-  for (const s of parts) { if (chunks.length && (chunks[chunks.length - 1] + s).length < 60) chunks[chunks.length - 1] += s; else chunks.push(s); }
+  const my = ++speechId, pieces = shape(text);
+  if (!pieces.length) return Promise.resolve(true);
   duck(true);
   return new Promise((res) => {
     let i = 0;
     const next = () => {
       if (my !== speechId) return res(false);
-      if (i >= chunks.length) { duck(false); return res(true); }
-      const u = new SpeechSynthesisUtterance(chunks[i++]), v = pickVoice();
-      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
-      // steady: a little slower and lower; a woman's voice (when the device has no man's) a good deal lower
-      u.rate = (prefs.rate || 1) * 0.92; u.pitch = isMale(v) ? 0.85 : 0.6;
+      if (i >= pieces.length) { duck(false); return res(true); }
+      const P = pieces[i++], V = voiceFor(P.kind, who), u = new SpeechSynthesisUtterance(P.t);
+      if (V.v) { u.voice = V.v; u.lang = V.v.lang; } else u.lang = 'zh-TW';
+      u.rate = (prefs.rate || 1) * V.rate; u.pitch = V.pitch;
       let done = false, timer = 0;
-      const fin = () => { if (done) return; done = true; clearTimeout(timer); next(); };
-      // some voices never say that they have finished: go on after about the time the sentence takes
-      timer = setTimeout(fin, window.TTS_FAST ? 30 : u.text.length / (4 * u.rate) * 1000 + 2500);
+      const fin = () => { if (done) return; done = true; clearTimeout(timer); if (my !== speechId) return res(false); setTimeout(next, window.TTS_FAST ? 0 : P.gap / (prefs.rate || 1)); };
+      // some voices never say that they have finished: go on after about the time the piece takes
+      timer = setTimeout(fin, window.TTS_FAST ? 30 : P.t.length / (4 * u.rate) * 1000 + 2500);
       u.onend = fin; u.onerror = fin;
       try { synth.speak(u); } catch (e) { fin(); }
     };
@@ -192,7 +239,7 @@ export async function readerPages(src, title) {
 }
 
 // ---------- talk ----------
-export async function talkBox(name, faceCanvas, str, narr) {
+export async function talkBox(name, faceCanvas, str, narr, who = '') {
   const el = $('talkbox'), nm = el.querySelector('.tname'), tx = el.querySelector('.ttext'), fc = el.querySelector('.tface');
   nm.textContent = name; nm.hidden = !name; el.classList.toggle('narr', !!narr);
   fc.hidden = !faceCanvas;
@@ -202,7 +249,7 @@ export async function talkBox(name, faceCanvas, str, narr) {
   let shown = 0, heard = false;
   tx.textContent = '';
   el.classList.remove('done');
-  speak((name && !narr ? name + '：' : '') + str).then((ok) => { heard = ok; });
+  speak((name && !narr && !(who === 'f' && prefs.cast !== false && femaleVoice()) && who !== 'cat' ? name + '說：' : '') + str, narr ? '' : who).then((ok) => { heard = ok; });
   await frame();
   const recapHere = async () => { el.hidden = true; await takeRecap(); el.hidden = false; document.body.classList.add('overlay'); taps = []; };
   while (shown < str.length) {
