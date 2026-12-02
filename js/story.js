@@ -220,7 +220,7 @@ const ch4 = [
         hill: () => {
           lead = leader([[9, 20], [9, 12], [9, 7], [9, 4]], { gap: 5 });
           return { night: 0.7, actors: [{ id: 'xuan', x: 9, y: 26, dir: 'up', solid: false }],
-            spots: [{ at: [9, 28], step: true, fn: async (s) => { s.done = true; await once('c4_hill', () => read('c4_hill')); } }],
+            spots: [27, 26].flatMap((y) => [8, 9, 10].map((x) => ({ at: [x, y], step: true, fn: async (s) => { s.done = true; await once('c4_hill', () => read('c4_hill')); } }))),
             locked: { town: '阿玄已經往山上去了。' } };
         },
       },
