@@ -15,7 +15,7 @@ import { TEXTL2 } from './textL2.js';
 import { TEXTM1 } from './textM1.js';
 import { TEXTM2 } from './textM2.js';
 import { slotScreen } from './saves.js';
-import { prefs, applyPrefs, readerPages, recap, tts, zhVoices, speak, stopSpeak, isMale, femaleVoice } from './dom.js';
+import { prefs, applyPrefs, readerPages, recap, tts, zhVoices, speak, stopSpeak, isMale, femaleVoice, recorded } from './dom.js';
 import { SUMMARY } from './summary.js';
 
 export const TEXT = { ...TEXT1, ...TEXT2, ...TEXT3, ...TEXTL1, ...TEXTL2, ...TEXTM1, ...TEXTM2 };
@@ -40,7 +40,7 @@ export function reset(from = {}) {
 // ---------- the novel ----------
 export async function read(id) {
   if (!S.read.includes(id)) S.read.push(id);
-  await novel(TEXT[id], { title: TITLES[bookOf(id)][chapterOf(id)] });
+  await novel(TEXT[id], { title: TITLES[bookOf(id)][chapterOf(id)], id });
 }
 // a map shown behind the pages (and the people standing on it)
 export function stage(map, at, actors = [], opts = {}) {
@@ -109,17 +109,19 @@ export async function readingSettings() {
       { label: '朗讀', right: prefs.tts ? '開' : '關', desc: '用裝置內建的語音，把書頁、對話和提示唸出來。' + no, disabled: !tts.supported },
       { label: '聽完自動翻頁', right: prefs.ttsAuto ? '開' : '關', desc: '唸完一頁、一句就自動往下。和劇情模式一起開，就是一本可以用聽的書。', disabled: !tts.supported },
       { label: '語速', right: RATES[Math.max(0, RATES.indexOf(prefs.rate || 1))] + ' 倍', disabled: !tts.supported },
+      { label: '小說朗讀', right: prefs.human !== false ? '真人聲音' : '裝置語音', desc: recorded.manifest ? '真人聲音：用 BreezyVoice 錄好的旁白朗讀小說書頁（對話和提示仍用裝置語音）。' : '真人錄音還沒有放上來，目前用裝置語音。', disabled: !recorded.manifest },
       { label: '角色配音', right: prefs.cast !== false ? '開' : '關', desc: '對話裡的女性角色用女聲唸（裝置上有中文女聲時）。', disabled: !tts.supported },
       { label: '聲音', right: vname.length > 16 ? vname.slice(0, 15) + '…' : vname, desc: (vs.some((v) => /Natural|Online|Enhanced|Premium/i.test(v.name)) ? '已優先使用自然語音。' : '想要最自然的聲音：Windows 請用 Edge 瀏覽器開啟（雲哲 自然語音）；iPhone、iPad 可在「設定 → 輔助使用 → 朗讀內容 → 聲音」下載「增強音質」的中文語音。') + (vs.some(isMale) ? '預設用沉穩的男聲。' : '這台裝置沒有中文男聲，已把聲音調低、放慢（可在系統設定裡下載男聲，例如 Windows 的「志偉」、Apple 的「李牧」）。') + (vs.length > 1 ? '裝置上有 ' + vs.length + ' 種中文聲音，按一下換下一種。' : ''), disabled: !tts.supported || vs.length < 2 },
       { label: '完成' }], 0, 0, { title: '閱讀設定　天上的星星，每一顆都是一個太陽。', start: k });
-    if (k < 0 || k === 8) { stopSpeak(); return; }
+    if (k < 0 || k === 9) { stopSpeak(); return; }
     if (k === 3) prefs.tts = !prefs.tts;
     if (k === 4) { prefs.ttsAuto = !prefs.ttsAuto; if (prefs.ttsAuto) prefs.tts = true; }
     if (k === 5) prefs.rate = RATES[(Math.max(0, RATES.indexOf(prefs.rate || 1)) + 1) % RATES.length];
-    if (k === 6) prefs.cast = prefs.cast === false;
-    if (k === 7 && vs.length) { const i = Math.max(0, vs.indexOf(cur)); prefs.voice = vs[(i + 1) % vs.length].name; }
+    if (k === 6) prefs.human = prefs.human === false;
+    if (k === 7) prefs.cast = prefs.cast === false;
+    if (k === 8 && vs.length) { const i = Math.max(0, vs.indexOf(cur)); prefs.voice = vs[(i + 1) % vs.length].name; }
     applyPrefs();
-    if (k >= 3 && k <= 7 && prefs.tts) speak(k === 6 ? '「沈大哥，」小雨說，「這回又帶了什麼破爛來？」' : '天上的星星，每一顆都是一個太陽。我們看見的光，是很久很久以前出發的。', k === 6 ? 'f' : '');
+    if (k >= 3 && k <= 8 && k !== 6 && prefs.tts) speak(k === 7 ? '「沈大哥，」小雨說，「這回又帶了什麼破爛來？」' : '天上的星星，每一顆都是一個太陽。我們看見的光，是很久很久以前出發的。', k === 7 ? 'f' : '');
     if (k === 0) prefs.face = prefs.face === 'serif' ? 'sans' : 'serif';
     if (k === 1) prefs.size = (prefs.size + 1) % SIZES.length;
     if (k === 2) prefs.auto = !prefs.auto;
@@ -148,7 +150,7 @@ export async function bookScreen(all = false) {
     c = await menu(chs.map((n) => ({ label: titles()[n], right: ids.filter((id) => chapterOf(id) === n).length + ' 節' })), W / 2 - 120, 20, { w: 240, title: '書冊　' + (all ? '全書' : '已讀的章節'), start: Math.max(0, c) });
     if (c < 0) return;
     const list = ids.filter((id) => chapterOf(id) === chs[c]);
-    for (const id of list) await novel(TEXT[id], { title: titles()[chs[c]] });
+    for (const id of list) await novel(TEXT[id], { title: titles()[chs[c]], id });
   }
 }
 

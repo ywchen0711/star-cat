@@ -57,11 +57,11 @@ export function paginate(src) {
   return pages;
 }
 export const book = { shade: 0.9 };
-export async function novel(src, { title = '', fadeIn = true } = {}) {
+export async function novel(src, { title = '', fadeIn = true, id = null } = {}) {
   const pages = paginate(src);
   if (auto.on) { auto.pages = (auto.pages || 0) + pages.length; await frame(); return; }
   // the pages are read in the reading layer (dom.js): a book face, sized for the screen
-  if (!FAST) { await readerPages(src, title); return; }
+  if (!FAST) { await readerPages(src, title, id); return; }
   let p = 0, shown = FAST ? 1e9 : 0, alpha = fadeIn ? 0 : 1;
   const len = (pg) => pg.reduce((n, r) => n + r.length, 0);
   const off = pushLayer(() => {

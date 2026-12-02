@@ -10,7 +10,8 @@ const KEY = 'starcat-reading';
 // the reader's settings: face (serif 明體 / sans 黑體), size (0 small .. 3 largest), and auto: the story mode, where the
 // computer walks, looks, answers and fights, and the player only reads
 // tts: read aloud; ttsAuto: when a page or a line has been read, go on by itself (with the story mode, a book to listen to)
-export const prefs = { face: 'serif', size: 1, auto: false, tts: false, ttsAuto: false, rate: 1, voice: '', cast: true };
+// human: the novel read by the recorded narrator (assets/voice, made with BreezyVoice) where there is a recording
+export const prefs = { face: 'serif', size: 1, auto: false, tts: false, ttsAuto: false, rate: 1, voice: '', cast: true, human: true };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* private mode */ }
 export function applyPrefs() {
   document.body.dataset.face = prefs.face; document.body.dataset.size = prefs.size;
@@ -161,7 +162,7 @@ const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&
 
 // ---------- the novel ----------
 function parse(src) {
-  return src.trim().split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, '')).map((t) => (t.startsWith('＊') ? { t: t.slice(1).trim() || '＊', c: true } : { t }));
+  return src.trim().split(/\n\s*\n/).map((p) => p.replace(/\s*\n\s*/g, '')).map((t, pi) => (t.startsWith('＊') ? { t: t.slice(1).trim() || '＊', c: true, pi } : { t, pi }));
 }
 // fills pages to the height of the page body, splitting paragraphs where a page ends
 function paginate(paras, body) {
@@ -193,7 +194,43 @@ function paginate(paras, body) {
   if (cur.length) pages.push(cur);
   return pages;
 }
-export async function readerPages(src, title) {
+// ---------- the recorded narrator: one MP3 for each paragraph of the novel (manifest: passage id -> [file, seconds]) ----------
+export const recorded = { manifest: null };
+fetch('assets/voice/manifest.json?v=1').then((r) => (r.ok ? r.json() : null)).then((m) => { recorded.manifest = m; }).catch(() => {});
+const player = typeof Audio !== 'undefined' ? new Audio() : null;
+let playId = 0;
+export const hasRecording = (id) => !!(id && recorded.manifest && recorded.manifest[id] && recorded.manifest[id].some(Boolean));
+export function stopRecording() { playId++; if (player) { player.pause(); player.removeAttribute('src'); } duck(false); }
+// plays the recordings of these paragraphs one after another; resolves true when all have been heard, false if stopped
+function playParas(id, list) {
+  stopRecording(); stopSpeak();
+  const my = ++playId, files = list.map((pi) => recorded.manifest[id][pi]).filter(Boolean);
+  if (!files.length || !player) return Promise.resolve(true);
+  duck(true);
+  return new Promise((res) => {
+    let i = 0;
+    const next = () => {
+      if (my !== playId) return res(false);
+      if (i >= files.length) { duck(false); return res(true); }
+      const [file, secs] = files[i++];
+      player.src = 'assets/voice/' + file; player.playbackRate = prefs.rate || 1;
+      let done = false; const fin = () => { if (done) return; done = true; clearTimeout(t); player.onended = player.onerror = null; setTimeout(next, 250); };
+      // a recording that cannot play (offline, blocked) does not stop the book: on after about its length
+      const t = setTimeout(fin, (secs / (prefs.rate || 1)) * 1000 + 4000);
+      player.onended = fin; player.onerror = fin;
+      const pr = player.play(); if (pr && pr.catch) pr.catch(fin);
+    };
+    next();
+  });
+}
+// iPhone and iPad: the recordings' player is opened by the first tap, so later pages can play on their own
+if (player) {
+  let opened = false;
+  const open2 = () => { if (opened) return; opened = true; try { player.muted = true; const pr = player.play(); if (pr && pr.catch) pr.catch(() => {}); player.pause(); player.muted = false; } catch (e) { /* ignore */ } };
+  for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, open2, true);
+}
+
+export async function readerPages(src, title, id = null) {
   const el = $('reader'), body = el.querySelector('.rbody');
   el.querySelector('.rhead').textContent = title;
   show(el);
@@ -202,8 +239,15 @@ export async function readerPages(src, title) {
   let readDone = false, readAt = 0;
   const ttsBtn = el.querySelector('.rtts');
   const showTts = () => { ttsBtn.hidden = !tts.supported; ttsBtn.textContent = prefs.tts ? (prefs.ttsAuto ? '🔊 朗讀・自動翻頁' : '🔊 朗讀') : '🔇 朗讀關'; };
-  const readPage = () => { readDone = false; const my = ++readAt; if (!prefs.tts) return; speak(pages[p].map((q) => q.t).join('\n')).then((ok) => { if (ok && my === readAt) readDone = true; }); };
-  ttsBtn.onclick = (e) => { e.stopPropagation(); prefs.tts = !prefs.tts; applyPrefs(); showTts(); if (prefs.tts) readPage(); else stopSpeak(); };
+  // the page read aloud: the recorded narrator for the paragraphs that begin on it (a paragraph begun on the page
+  // before was heard there), else the device's voice
+  const readPage = () => {
+    readDone = false; const my = ++readAt; if (!prefs.tts) return;
+    const heard = (ok) => { if (ok && my === readAt) readDone = true; };
+    if (prefs.human !== false && hasRecording(id)) playParas(id, pages[p].filter((q) => !q.cont).map((q) => q.pi)).then(heard);
+    else speak(pages[p].map((q) => q.t).join('\n')).then(heard);
+  };
+  ttsBtn.onclick = (e) => { e.stopPropagation(); prefs.tts = !prefs.tts; applyPrefs(); showTts(); if (prefs.tts) readPage(); else { stopSpeak(); stopRecording(); } };
   const draw = () => {
     showTts(); readPage();
     body.innerHTML = '';
@@ -233,7 +277,7 @@ export async function readerPages(src, title) {
     else if (prev && p > 0) { sfx('cursor'); p--; draw(); }
     await frame();
   }
-  readAt++; stopSpeak();
+  readAt++; stopSpeak(); stopRecording();
   hide(el);
   return pages.length;
 }
