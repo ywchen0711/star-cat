@@ -1,0 +1,27 @@
+# 星貓記 Star Cat
+
+An original mystery novel you read and walk through, in Chinese: 《星貓記・沈奇異聞錄》.
+
+Shen Qi, a man who cannot leave a strange thing alone, is asked by his neighbour to look into a scratching noise
+upstairs. The old scholar who lives there keeps a black cat with a white star on its brow — a cat that walked into his
+house forty-one years ago and has not grown a single white hair since. The scratches on the floor turn out to be a map
+of the sky as it was nine hundred years ago.
+
+- **The novel is the game.** Each chapter is told in full as pages of a book laid over the scene: about thirty
+  thousand characters in a prologue, eight chapters and an epilogue. Up turns back a page. Every passage read goes
+  into the book (筆記 → 書冊) to read again, and after the ending the whole novel can be read from the title.
+- **Walk into the story between the pages.** Explore the river town of Linjiang, its shops, the county archive, the
+  temple and the north hill, with the same LPC art as Falcon Banner. Sparkles mark what can be looked at.
+- **Clues and deductions.** What you find goes into the notebook; at key moments you answer a question by showing
+  the right clue.
+- **The night.** Follow the cat past the watch, and slip into the Jin house, keeping out of the lantern light.
+- **Fights told in choices,** and at the end a duel of minds won with the clues you gathered.
+- Five save files, saving anywhere you can walk.
+
+Controls: arrows move, Z / Enter look and talk, X back, C (or the 筆記 button) the notebook, Shift run, M music.
+Touch and gamepads work.
+
+Run it from any static web server (`python -m http.server`) and open `index.html`.
+For testing, `?ch=N&step=M` starts at a chapter and step and `?fast` shows every page at once.
+
+Art: LPC (CC-BY-SA 3.0 / GPL 3.0). Music: Juhani Junkala and others. See CREDITS.md and CREDITS-LPC.md.
