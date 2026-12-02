@@ -31,6 +31,10 @@ of the sky as it was nine hundred years ago.
   back. Face and size can be changed in 筆記 → 閱讀設定 or on the title.
 - **Story mode (劇情模式).** For readers who only want the story: the computer walks, looks, deduces, sneaks and
   fights, step by step, and you turn the pages. Chosen when a game starts, switched at any time in 閱讀設定.
+- **Listen to it (聽書模式).** The pages, talk and notes are read aloud with the device's own voices (Web Speech),
+  a steady male Mandarin voice where the device has one (Edge's YunJhe, Windows' Zhiwei, Apple's Li-mu), Taiwan's
+  first; read to the end, a page turns by itself, so with the story mode the whole book plays hands-free. Speed and
+  voice in 閱讀設定; the 🔊 button on every page switches reading on and off.
 - **The story so far (前情摘要)**: the 回顧 button (or R) opens it at any moment of play, even in the middle of a page
   or a line of talk, and it is in the notebook, a few lines for every passage read, offered when a saved game
   is taken up again.

@@ -8,7 +8,7 @@ import { menu, notice, fade, banner } from './ui.js';
 import { world, enter } from './world.js';
 import { drawCat } from './cat.js';
 import { S, reset, LoadSignal, bookScreen, notebook, say, readingSettings, summaryScreen } from './script.js';
-import { prefs, applyPrefs } from './dom.js';
+import { prefs, applyPrefs, speak, listening } from './dom.js';
 import { TITLES, BOOKS } from './data.js';
 import { CHAPTERS, blink } from './story.js';
 import { CHAPTERS_L } from './storyL.js';
@@ -62,9 +62,10 @@ async function title() {
       const ids = Object.keys(BOOKS);
       const bi = await menu(ids.map((b) => ({ label: '《' + BOOKS[b].name + '》　' + BOOKS[b].sub, desc: BOOKS[b].desc })), 0, 0, { title: '要讀哪一本？' });
       if (bi < 0) continue;
-      const k = await menu([{ label: '自己玩', desc: '自己走動、調查、推理，躲過巡夜，在打鬥中做選擇。' }, { label: '劇情模式（電腦代玩）', desc: '電腦幫你走路、調查、推理和打鬥，你只要一頁一頁讀劇情。隨時可以在「筆記 → 閱讀設定」切換。' }], 0, 0, { title: '要怎麼讀這個故事？' });
+      const k = await menu([{ label: '自己玩', desc: '自己走動、調查、推理，躲過巡夜，在打鬥中做選擇。' }, { label: '劇情模式（電腦代玩）', desc: '電腦幫你走路、調查、推理和打鬥，你只要一頁一頁讀劇情。隨時可以在「筆記 → 閱讀設定」切換。' },
+        { label: '聽書模式（電腦代玩＋朗讀）', desc: '電腦代玩，書頁和對話全部唸出來，唸完自動往下——不用看螢幕，用聽的就好。語速和聲音可在「閱讀設定」調整。' }], 0, 0, { title: '要怎麼讀這個故事？' });
       if (k < 0) continue;
-      prefs.auto = k === 1; applyPrefs();
+      prefs.auto = k >= 1; prefs.ttsAuto = k === 2; if (k === 2) prefs.tts = true; applyPrefs();
       off(); world.camOn = null; return { book: ids[bi] };
     }
     if (id === 'go') { off(); world.camOn = null; return await recap(saved); }
@@ -96,12 +97,14 @@ async function play() {
     if (S.step === 0 && !S.pos) {
       view.scene = () => { ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H); };
       const [a, b] = names[S.ch].split('　');
+      const told = speak(names[S.ch].replace('　', '，'));
       await banner(b ? a : '', '#c8a868', b || a, 2.6);
+      if (prefs.tts) await told;
     }
     for (; S.step < steps.length; S.step++) await steps[S.step]();
     S.pos = null;
     if (S.ch > 0 && S.ch < chapters.length - 1) {
-      const want = await menu([{ label: '存檔', desc: '讀檔後從下一章開始。' }, { label: '繼續，不存檔' }], 0, 0, { title: names[S.ch] + '　完', start: 1, cancel: false });
+      const want = await menu([{ label: '存檔', desc: '讀檔後從下一章開始。' }, { label: '繼續，不存檔' }], 0, 0, { title: names[S.ch] + '　完', start: 1, cancel: false }, { autoPick: prefs.auto && listening() ? 1 : null });
       const next = JSON.parse(JSON.stringify({ ...S, ch: S.ch + 1, step: 0, pos: null }));
       if (want === 0) await slotScreen('save', next);
       if (next.slot) S.slot = next.slot;

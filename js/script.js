@@ -15,7 +15,7 @@ import { TEXTL2 } from './textL2.js';
 import { TEXTM1 } from './textM1.js';
 import { TEXTM2 } from './textM2.js';
 import { slotScreen } from './saves.js';
-import { prefs, applyPrefs, readerPages, recap } from './dom.js';
+import { prefs, applyPrefs, readerPages, recap, tts, zhVoices, speak, stopSpeak, isMale } from './dom.js';
 import { SUMMARY } from './summary.js';
 
 export const TEXT = { ...TEXT1, ...TEXT2, ...TEXT3, ...TEXTL1, ...TEXTL2, ...TEXTM1, ...TEXTM2 };
@@ -99,12 +99,25 @@ export async function peopleBook() {
   await menu(who.map((id) => ({ label: PEOPLE[id].name, desc: PEOPLE[id].about })), 8, 34, { w: 192, title: '人物' });
 }
 // the reading layer's face and size (kept for next time)
-const SIZES = ['小', '中', '大', '特大'];
+const SIZES = ['小', '中', '大', '特大'], RATES = [0.8, 1, 1.2, 1.4, 1.7];
 export async function readingSettings() {
   let k = 0;
   for (;;) {
-    k = await menu([{ label: '字型', right: prefs.face === 'serif' ? '明體（書本）' : '黑體（清晰）' }, { label: '字級', right: SIZES[prefs.size] }, { label: '劇情模式（電腦代玩）', right: prefs.auto ? '開' : '關', desc: '開啟後，走路、調查、推理、潛行和打鬥都由電腦代勞，你只要一頁一頁讀劇情。' }, { label: '完成' }], 0, 0, { title: '閱讀設定　天上的星星，每一顆都是一個太陽。', start: k });
-    if (k < 0 || k === 3) return;
+    const vs = zhVoices().sort((a, b) => (isMale(b) ? 1 : 0) - (isMale(a) ? 1 : 0)), cur = vs.find((v) => v.name === prefs.voice) || vs[0], vname = cur ? cur.name.replace(/^Microsoft /, '').replace(/ - Chinese.*$/, '') + (isMale(cur) ? '（男）' : '') : '裝置預設';
+    const no = tts.supported ? '' : '（這個瀏覽器不支援朗讀）';
+    k = await menu([{ label: '字型', right: prefs.face === 'serif' ? '明體（書本）' : '黑體（清晰）' }, { label: '字級', right: SIZES[prefs.size] }, { label: '劇情模式（電腦代玩）', right: prefs.auto ? '開' : '關', desc: '開啟後，走路、調查、推理、潛行和打鬥都由電腦代勞，你只要一頁一頁讀劇情。' },
+      { label: '朗讀', right: prefs.tts ? '開' : '關', desc: '用裝置內建的語音，把書頁、對話和提示唸出來。' + no, disabled: !tts.supported },
+      { label: '聽完自動翻頁', right: prefs.ttsAuto ? '開' : '關', desc: '唸完一頁、一句就自動往下。和劇情模式一起開，就是一本可以用聽的書。', disabled: !tts.supported },
+      { label: '語速', right: RATES[Math.max(0, RATES.indexOf(prefs.rate || 1))] + ' 倍', disabled: !tts.supported },
+      { label: '聲音', right: vname.length > 16 ? vname.slice(0, 15) + '…' : vname, desc: (vs.some(isMale) ? '預設用沉穩的男聲。' : '這台裝置沒有中文男聲，已把聲音調低、放慢（可在系統設定裡下載男聲，例如 Windows 的「志偉」、Apple 的「李牧」）。') + (vs.length > 1 ? '裝置上有 ' + vs.length + ' 種中文聲音，按一下換下一種。' : ''), disabled: !tts.supported || vs.length < 2 },
+      { label: '完成' }], 0, 0, { title: '閱讀設定　天上的星星，每一顆都是一個太陽。', start: k });
+    if (k < 0 || k === 7) { stopSpeak(); return; }
+    if (k === 3) prefs.tts = !prefs.tts;
+    if (k === 4) { prefs.ttsAuto = !prefs.ttsAuto; if (prefs.ttsAuto) prefs.tts = true; }
+    if (k === 5) prefs.rate = RATES[(Math.max(0, RATES.indexOf(prefs.rate || 1)) + 1) % RATES.length];
+    if (k === 6 && vs.length) { const i = Math.max(0, vs.indexOf(cur)); prefs.voice = vs[(i + 1) % vs.length].name; }
+    applyPrefs();
+    if (k >= 3 && k <= 6 && prefs.tts) speak('天上的星星，每一顆都是一個太陽。');
     if (k === 0) prefs.face = prefs.face === 'serif' ? 'sans' : 'serif';
     if (k === 1) prefs.size = (prefs.size + 1) % SIZES.length;
     if (k === 2) prefs.auto = !prefs.auto;

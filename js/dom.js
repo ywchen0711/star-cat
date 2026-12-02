@@ -3,19 +3,87 @@
 // with the 480x320 picture). Taps work on everything: the right of a page turns it, the left turns back.
 import { input } from './input.js';
 import { frame, clock } from './core.js';
-import { sfx } from './audio.js';
+import { sfx, vol, setVolumes } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'starcat-reading';
 // the reader's settings: face (serif 明體 / sans 黑體), size (0 small .. 3 largest), and auto: the story mode, where the
 // computer walks, looks, answers and fights, and the player only reads
-export const prefs = { face: 'serif', size: 1, auto: false };
+// tts: read aloud; ttsAuto: when a page or a line has been read, go on by itself (with the story mode, a book to listen to)
+export const prefs = { face: 'serif', size: 1, auto: false, tts: false, ttsAuto: false, rate: 1, voice: '' };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* private mode */ }
 export function applyPrefs() {
   document.body.dataset.face = prefs.face; document.body.dataset.size = prefs.size;
   try { localStorage.setItem(KEY, JSON.stringify(prefs)); } catch (e) { /* private mode */ }
 }
 applyPrefs();
+
+// ---------- reading aloud: the browser's own voices (Web Speech), Taiwanese Mandarin where the device has one ----------
+const synth = typeof window !== 'undefined' ? window.speechSynthesis : null;
+export const tts = { supported: !!synth && typeof SpeechSynthesisUtterance !== 'undefined' };
+let voices = [];
+const loadVoices = () => { try { voices = synth.getVoices() || []; } catch (e) { voices = []; } };
+if (tts.supported) { loadVoices(); try { synth.addEventListener('voiceschanged', loadVoices); } catch (e) { synth.onvoiceschanged = loadVoices; } }
+// the Mandarin voices, Taiwan's first (not Cantonese)
+export function zhVoices() {
+  const z = voices.filter((v) => /^(zh|cmn)/i.test(v.lang) && !/HK|yue|Cantonese/i.test(v.lang + v.name));
+  return z.sort((a, b) => (/TW|Hant/i.test(b.lang) ? 1 : 0) - (/TW|Hant/i.test(a.lang) ? 1 : 0));
+}
+// the narrator is a man with a steady voice: the male Mandarin voices known on each kind of device (Edge's natural
+// YunJhe, Windows' Zhiwei, Apple's Li-mu, the Yun- voices), the natural ones and Taiwan's first
+export const MALE = /YunJhe|Zhiwei|Yunxi|Yunyang|Yunjian|Yunze|Yunfeng|Yunhao|Yunye|Kangkang|Li-?mu|Lì-mù|Liang|\bmale\b|男/i;
+export const isMale = (v) => !!v && MALE.test(v.name) && !/female|女/i.test(v.name);
+function bestVoice(z) {
+  const score = (v) => (isMale(v) ? 100 : 0) + (/Natural|Neural|Enhanced|Premium/i.test(v.name) ? 20 : 0) + (/TW|Hant/i.test(v.lang) ? 10 : 0);
+  return z.slice().sort((a, b) => score(b) - score(a))[0] || null;
+}
+export const pickVoice = () => { const z = zhVoices(); return z.find((v) => v.name === prefs.voice) || bestVoice(z); };
+let speechId = 0, ducked = false, duckBase = null;
+// the music steps back while a voice reads
+function duck(on) {
+  if (on === ducked) return;
+  ducked = on;
+  if (on) { duckBase = vol.music; vol.music = duckBase * 0.3; } else if (duckBase !== null) vol.music = duckBase;
+  setVolumes();
+}
+export function stopSpeak() { speechId++; if (tts.supported) synth.cancel(); duck(false); }
+// reads a text aloud a sentence at a time (long utterances are cut short by some browsers); resolves true when it has
+// been read to the end, false when stopped
+export function speak(text) {
+  if (!prefs.tts || !tts.supported) return Promise.resolve(true);
+  stopSpeak();
+  const my = ++speechId, plain = String(text).replace(/[＊　\s]+/g, ' ').trim();
+  if (!plain) return Promise.resolve(true);
+  const parts = plain.match(/[^。！？；…]+[。！？；…」』]*/g) || [plain], chunks = [];
+  for (const s of parts) { if (chunks.length && (chunks[chunks.length - 1] + s).length < 60) chunks[chunks.length - 1] += s; else chunks.push(s); }
+  duck(true);
+  return new Promise((res) => {
+    let i = 0;
+    const next = () => {
+      if (my !== speechId) return res(false);
+      if (i >= chunks.length) { duck(false); return res(true); }
+      const u = new SpeechSynthesisUtterance(chunks[i++]), v = pickVoice();
+      if (v) { u.voice = v; u.lang = v.lang; } else u.lang = 'zh-TW';
+      // steady: a little slower and lower; a woman's voice (when the device has no man's) a good deal lower
+      u.rate = (prefs.rate || 1) * 0.92; u.pitch = isMale(v) ? 0.85 : 0.6;
+      let done = false, timer = 0;
+      const fin = () => { if (done) return; done = true; clearTimeout(timer); next(); };
+      // some voices never say that they have finished: go on after about the time the sentence takes
+      timer = setTimeout(fin, window.TTS_FAST ? 30 : u.text.length / (4 * u.rate) * 1000 + 2500);
+      u.onend = fin; u.onerror = fin;
+      try { synth.speak(u); } catch (e) { fin(); }
+    };
+    next();
+  });
+}
+// iPhone and iPad let a page speak only after a tap: a silent word in the first tap opens the way
+if (tts.supported) {
+  let opened = false;
+  const open1 = () => { if (opened || !prefs.tts) return; opened = true; try { synth.speak(new SpeechSynthesisUtterance(' ')); } catch (e) { /* ignore */ } };
+  for (const ev of ['touchend', 'click', 'keydown']) addEventListener(ev, open1, true);
+}
+// listening: a page or a line read to its end goes on by itself
+export const listening = () => prefs.tts && prefs.ttsAuto && tts.supported;
 
 // the 回顧 button (or R): the story so far, at any moment of play; the scripts look for the wish and call show
 export const recap = { want: false, show: null, busy: false };
@@ -84,7 +152,13 @@ export async function readerPages(src, title) {
   show(el);
   const paras = parse(src);
   let pages = paginate(paras, body), p = 0, w = innerWidth, h = innerHeight;
+  let readDone = false, readAt = 0;
+  const ttsBtn = el.querySelector('.rtts');
+  const showTts = () => { ttsBtn.hidden = !tts.supported; ttsBtn.textContent = prefs.tts ? (prefs.ttsAuto ? '🔊 朗讀・自動翻頁' : '🔊 朗讀') : '🔇 朗讀關'; };
+  const readPage = () => { readDone = false; const my = ++readAt; if (!prefs.tts) return; speak(pages[p].map((q) => q.t).join('\n')).then((ok) => { if (ok && my === readAt) readDone = true; }); };
+  ttsBtn.onclick = (e) => { e.stopPropagation(); prefs.tts = !prefs.tts; applyPrefs(); showTts(); if (prefs.tts) readPage(); else stopSpeak(); };
   const draw = () => {
+    showTts(); readPage();
     body.innerHTML = '';
     for (const q of pages[p]) { const e = document.createElement('p'); if (q.c) e.className = 'c'; if (q.cont) e.classList.add('cont'); e.textContent = q.t; body.appendChild(e); }
     body.classList.remove('turn'); void body.offsetWidth; body.classList.add('turn');
@@ -105,12 +179,14 @@ export async function readerPages(src, title) {
     }
     if (await takeRecap()) { el.hidden = false; document.body.classList.add('overlay'); el.querySelector('.rhead').textContent = title; draw(); taps = []; await frame(); continue; }
     const t = takeTap('reader');
-    const next = input.pressed('a') || input.pressed('b') || input.pressed('down') || input.pressed('right') || (t && t.x >= 0.35);
+    // listening: the page read to its end turns by itself
+    const next = (listening() && readDone) || input.pressed('a') || input.pressed('b') || input.pressed('down') || input.pressed('right') || (t && t.x >= 0.35);
     const prev = input.pressed('up') || input.pressed('left') || (t && t.x < 0.35);
     if (next) { sfx('cursor'); if (p === pages.length - 1) break; p++; draw(); }
     else if (prev && p > 0) { sfx('cursor'); p--; draw(); }
     await frame();
   }
+  readAt++; stopSpeak();
   hide(el);
   return pages.length;
 }
@@ -123,9 +199,10 @@ export async function talkBox(name, faceCanvas, str, narr) {
   if (faceCanvas) { const g = fc.getContext('2d'); g.imageSmoothingEnabled = false; g.clearRect(0, 0, 48, 48); g.drawImage(faceCanvas, 0, 0, 48, 48); }
   place(el);
   show(el);
-  let shown = 0;
+  let shown = 0, heard = false;
   tx.textContent = '';
   el.classList.remove('done');
+  speak((name && !narr ? name + '：' : '') + str).then((ok) => { heard = ok; });
   await frame();
   const recapHere = async () => { el.hidden = true; await takeRecap(); el.hidden = false; document.body.classList.add('overlay'); taps = []; };
   while (shown < str.length) {
@@ -141,8 +218,10 @@ export async function talkBox(name, faceCanvas, str, narr) {
   for (;;) {
     if (recap.want) { await recapHere(); await frame(); continue; }
     if (input.pressed('a') || input.pressed('b') || takeTap('talkbox')) break;
+    if (listening() && heard) break;
     await frame();
   }
+  stopSpeak();
   sfx('cursor');
   hide(el);
 }
@@ -172,11 +251,12 @@ export async function listBox(options, { title = '', question = '', cancel = tru
   if (autoPick != null) i = autoPick;
   mark();
   await frame();
-  let r = null;
+  let r = null, heard = true;
   const t0 = clock.t;
+  if (prefs.tts && (question || autoPick != null)) { heard = false; speak([question, autoPick != null ? '選擇：' + options[autoPick].label : ''].filter(Boolean).join('。')).then(() => { heard = true; }); }
   if (autoPick != null) el.querySelector('.lq').insertAdjacentHTML('beforeend', '<div class="lauto">劇情模式：自動選擇</div>');
   for (;;) {
-    if (autoPick != null && clock.t - t0 > 1.3) { sfx('ok'); r = autoPick; break; }
+    if (autoPick != null && clock.t - t0 > 1.3 && heard) { sfx('ok'); r = autoPick; break; }
     const t = takeTap('listbox');
     if (t) {
       const b = t.target.closest && t.target.closest('button');
@@ -189,6 +269,7 @@ export async function listBox(options, { title = '', question = '', cancel = tru
     if (cancel && input.pressed('b')) { sfx('cancel'); r = -1; break; }
     await frame();
   }
+  if (prefs.tts) stopSpeak();
   hide(el);
   if (!document.querySelector('#listbox:not([hidden])')) document.body.classList.remove('listing');
   return r;
@@ -199,8 +280,11 @@ export async function noteBox(lines, col) {
   const el = $('notebox');
   el.innerHTML = lines.map((l, i) => `<div class="${i ? '' : 'nt'}" ${!i && col ? `style="color:${col}"` : ''}>${esc(l)}</div>`).join('');
   show(el);
+  let heard = false;
+  speak(lines.join('，')).then((ok) => { heard = ok; });
   await frame();
-  while (!input.pressed('a') && !input.pressed('b') && !takeTap('notebox')) await frame();
+  while (!input.pressed('a') && !input.pressed('b') && !takeTap('notebox') && !(listening() && heard)) await frame();
+  stopSpeak();
   sfx('ok');
   hide(el);
 }
