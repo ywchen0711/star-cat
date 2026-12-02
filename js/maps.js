@@ -28,6 +28,8 @@ rect(town, 30, 0, 3, 28, 'k');
 rect(town, 13, 10, 17, 6, 'k');
 rect(town, 33, 15, 9, 2, 'k'); rect(town, 33, 24, 9, 2, 'k');
 rect(town, 37, 14, 1, 1, 'k'); rect(town, 37, 23, 1, 1, 'k');
+// the east road out of town, to the graves on the north hill's east slope
+rect(town, 42, 15, 2, 2, 'k');
 // the town wall along the top, the north gate in it
 rect(town, 0, 0, 44, 1, '#'); rect(town, 30, 0, 3, 1, 'k');
 // the Jin house behind its own wall
@@ -61,6 +63,7 @@ export const MAPS = {
       { at: [17, 9], to: 'curio', pos: [6, 7, 'up'] }, { at: [25, 9], to: 'tavern', pos: [6, 7, 'up'] },
       { at: [37, 14], to: 'archive', pos: [7, 8, 'up'] }, { at: [37, 23], to: 'temple', pos: [7, 9, 'up'] },
       { at: [6, 12], to: 'jinfu', pos: [11, 15, 'up'], sound: 'gate' },
+      { at: [43, 15], to: 'slope', pos: [1, 8, 'right'], sound: 'step' }, { at: [43, 16], to: 'slope', pos: [1, 9, 'right'], sound: 'step' },
       { at: [30, 0], to: 'hill', pos: [9, 28, 'up'], sound: 'step' }, { at: [31, 0], to: 'hill', pos: [9, 28, 'up'], sound: 'step' }, { at: [32, 0], to: 'hill', pos: [9, 28, 'up'], sound: 'step' },
     ],
   },
@@ -157,3 +160,37 @@ MAPS.tower = { name: '銀塔', rows: rows(towerR), ...INSIDE('slate', 'white'), 
   props: [['well', 3, 7]],
   block: [[6, 3], [7, 3], [8, 3], [6, 4], [7, 4], [8, 4]],
   exits: [{ at: [7, 10], to: 'bay', pos: [13, 5, 'down'] }] };
+
+// ---------- 《長明燈》: the graves on the north hill's east slope, and the nameless tomb under them ----------
+const slope = grid(22, 16, '.');
+rect(slope, 0, 8, 12, 2, 'r'); rect(slope, 11, 2, 2, 8, 'r'); rect(slope, 0, 0, 22, 1, 'm'); rect(slope, 21, 0, 1, 16, 'm'); rect(slope, 0, 15, 22, 1, 'm');
+rect(slope, 0, 0, 1, 8, 'm'); rect(slope, 0, 10, 1, 5, 'm'); slope[4][16] = 'h'; slope[4][17] = 'h';
+MAPS.slope = { name: '北山東坡', rows: rows(slope), base: 'grass', legend: { r: 'dirt', m: 'rock', h: 'hole' }, order: ['dirt', 'rock', 'hole'], solid: 'mh', bg: '#08080c',
+  houses: [{ x: 2, y: 1, w: 4, door: 1, windows: false }],
+  props: [
+    ['grave', 7, 4], ['grave2', 9, 5], ['grave', 14, 7], ['grave2', 16, 9], ['grave', 7, 11], ['grave2', 10, 12], ['grave', 14, 12], ['grave2', 18, 6], ['grave', 18, 12],
+    ['deadtree', 14, 2], ['pine', 19, 2], ['pine', 1, 12], ['stump', 5, 13], ['darkrock', 18, 3], ['rock2', 3, 7], ['bush2', 16, 13],
+  ],
+  block: [[11, 3]],
+  lights: [[11, 3, 2]],
+  exits: [{ at: [0, 8], to: 'town', pos: [42, 15, 'left'], sound: 'step' }, { at: [0, 9], to: 'town', pos: [42, 16, 'left'], sound: 'step' }, { at: [11, 2], to: 'tomb', pos: [2, 15, 'up'], sound: 'stairs' }] };
+// the stele with no words, at the top of the path (its words drawn when the cold lamp shines on it: storyM.js)
+MAPS.slope.over = (g, ox, oy) => {
+  const x = 11 * 32 + ox + 6, y = 3 * 32 + oy - 34;
+  g.fillStyle = '#1a1c22'; g.fillRect(x - 2, y + 62, 24, 6);
+  g.fillStyle = '#2c3038'; g.fillRect(x, y, 20, 64); g.fillStyle = '#3c424c'; g.fillRect(x + 2, y + 2, 4, 60);
+  if (MAPS.slope.steleLit) { g.fillStyle = 'rgba(160,220,255,0.75)'; for (let r = 0; r < 9; r++) for (let c = 0; c < 3; c++) if ((r * 7 + c * 3) % 5) g.fillRect(x + 4 + c * 5, y + 6 + r * 6, 3, 3); }
+};
+
+// the tomb: stairs down from behind the stele, a corridor of cold lamps with trap stones between them, a side room,
+// the hall where the robbers search, and the round chamber of the coffin at the top
+const tomb = grid(22, 18, '#');
+rect(tomb, 1, 13, 19, 3, '.'); rect(tomb, 1, 16, 2, 1, '.'); rect(tomb, 2, 8, 5, 4, '.'); rect(tomb, 4, 12, 1, 1, '.');
+rect(tomb, 8, 6, 12, 5, '.'); rect(tomb, 17, 11, 2, 2, '.'); rect(tomb, 13, 5, 1, 1, '.'); rect(tomb, 9, 1, 9, 4, '.');
+MAPS.tomb = { name: '無名陵', rows: rows(tomb), legend: { '#': 'wall:cave', '.': 'floor:flag' }, order: ['wall:cave'], base: 'floor:flag', solid: '#', bg: '#020306',
+  night: 0.88, nightColor: '2,6,16',
+  props: [['vase', 2, 9], ['vase', 6, 9], ['pillar', 8, 7], ['pillar', 19, 7], ['chest', 18, 9], ['vase', 9, 10], ['ruincol', 9, 2], ['ruincol2', 17, 2]],
+  block: [[12, 2], [13, 2], [14, 2], [12, 3], [13, 3], [14, 3]],
+  // the cold lamps on the walls (their light shows where the floor is safe)
+  lights: [[3, 13, 1.6], [6, 13, 1.4], [10, 16, 1.4], [14, 13, 1.4], [18, 13, 1.6], [4, 8, 2], [10, 6, 2.2], [17, 6, 2.2], [11, 1, 2.4], [15, 1, 2.4], [13, 2, 2]],
+  exits: [{ at: [1, 16], to: 'slope', pos: [12, 2, 'down'], sound: 'stairs' }, { at: [2, 16], to: 'slope', pos: [12, 2, 'down'], sound: 'stairs' }] };

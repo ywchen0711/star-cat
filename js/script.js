@@ -12,15 +12,19 @@ import { TEXT2 } from './text2.js';
 import { TEXT3 } from './text3.js';
 import { TEXTL1 } from './textL1.js';
 import { TEXTL2 } from './textL2.js';
+import { TEXTM1 } from './textM1.js';
+import { TEXTM2 } from './textM2.js';
 import { slotScreen } from './saves.js';
 import { prefs, applyPrefs, readerPages, recap } from './dom.js';
 import { SUMMARY } from './summary.js';
 
-export const TEXT = { ...TEXT1, ...TEXT2, ...TEXT3, ...TEXTL1, ...TEXTL2 };
+export const TEXT = { ...TEXT1, ...TEXT2, ...TEXT3, ...TEXTL1, ...TEXTL2, ...TEXTM1, ...TEXTM2 };
 // the passages of the second book, 《三日之後》, are named with a leading L
-export const bookOf = (id) => (id.startsWith('L') ? 'letters' : 'starcat');
+// (and those of the third, 《長明燈》, with a leading M)
+const PREFIX = { L: 'letters', M: 'lamp' };
+export const bookOf = (id) => PREFIX[id[0]] || 'starcat';
 // which chapter a passage belongs to, from its name (p_ the prologue, c1_ .. c8_, e_ the epilogue)
-export const chapterOf = (id) => { const b = bookOf(id), k = b === 'letters' ? id.slice(1) : id; return k.startsWith('p_') ? 0 : k.startsWith('e_') ? TITLES[b].length - 1 : +k.slice(1, k.indexOf('_')); };
+export const chapterOf = (id) => { const b = bookOf(id), k = b === 'starcat' ? id : id.slice(1); return k.startsWith('p_') ? 0 : k.startsWith('e_') ? TITLES[b].length - 1 : +k.slice(1, k.indexOf('_')); };
 // the chapter titles of the book being read
 export const titles = () => TITLES[S.book || 'starcat'];
 const inBook = (id) => bookOf(id) === (S.book || 'starcat');

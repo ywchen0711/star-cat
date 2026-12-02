@@ -1,11 +1,14 @@
 # 沈奇異聞錄 Star Cat
 
-Original mystery novels you read and walk through, in Chinese: 《沈奇異聞錄》, two books so far.
+Original mystery novels you read and walk through, in Chinese: 《沈奇異聞錄》, three books so far.
 
 - **之一《星貓記》**: a black cat that has not aged in forty-one years, and a map of the sky nine hundred years ago.
 - **之二《三日之後》**: a letter in Shen Qi's own hand, dated three days in the future — "don't let Xiaoyu on the
   Wen boat; don't touch the mirror" — a bay where fog rises once in sixty years and time runs slow, and a silver tower
   where a man from a thousand years on has been waiting.
+- **之三《長明燈》**: a grave robber crawls out of a nameless tomb holding a bronze lamp that has burned for two
+  thousand years with a cold flame; a stele with no words, tomb keepers in their seventieth generation, and a princess
+  of a lost kingdom asleep in a coffin of cold crystal.
 
 The first book:
 

@@ -12,9 +12,10 @@ import { prefs, applyPrefs } from './dom.js';
 import { TITLES, BOOKS } from './data.js';
 import { CHAPTERS, blink } from './story.js';
 import { CHAPTERS_L } from './storyL.js';
+import { CHAPTERS_M } from './storyM.js';
 
 // the books: each its chapters (story.js, storyL.js) and titles (data.js)
-const CH = { starcat: CHAPTERS, letters: CHAPTERS_L };
+const CH = { starcat: CHAPTERS, letters: CHAPTERS_L, lamp: CHAPTERS_M };
 const bookOfSave = (s) => (s && s.book) || 'starcat';
 const chaptersOf = (s) => CH[bookOfSave(s)];
 const titlesOf = (s) => TITLES[bookOfSave(s)];
@@ -41,7 +42,7 @@ async function title() {
     world.camOn = { px: 700 + Math.sin(clock.t * 0.05) * 420, py: 30 * 32 };
     ctx.fillStyle = 'rgba(4,6,16,0.45)'; ctx.fillRect(0, 0, W, H);
     ctx.save(); ctx.translate(W / 2, 62); ctx.scale(3, 3); text('沈奇異聞錄', 0, -6, '#f4e8c8', { align: 'center', shadow: '#000000' }); ctx.restore();
-    text('之一　星貓記　　之二　三日之後', W / 2, 92, '#c8a868', { align: 'center' });
+    text('之一　星貓記　　之二　三日之後　　之三　長明燈', W / 2, 92, '#c8a868', { align: 'center' });
     const b = 0.6 + Math.sin(clock.t * 2) * 0.4; ctx.fillStyle = `rgba(200,236,255,${b})`; ctx.fillRect(W / 2 + 92, 34, 3, 3); ctx.fillRect(W / 2 + 90, 35, 7, 1); ctx.fillRect(W / 2 + 93, 31, 1, 9);
     drawCat(ctx, 'xuan', 2, 0, W / 2, 160, { sit: true });
     text('LPC 素材・CC-BY-SA 3.0（見 CREDITS）', W / 2, H - 16, '#605870', { align: 'center' });

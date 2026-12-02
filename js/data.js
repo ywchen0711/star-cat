@@ -38,17 +38,30 @@ export const PEOPLE = {
     about: '溫老爹的女兒，十七歲，從小在船上長大。上個月在回水灣的霧裡失蹤了三天，回來時說自己只出去了一個時辰。' },
   sichen: { name: '司辰', base: ['body_male_light', 'head_m_light_blue', 'hair_bedhead_platinum', 'shirt_m_white', 'pants_m_white', 'boots_m_black', 'cape_white'],
     about: '霧中銀塔裡的白衣人，自稱從一千年以後來。「司辰」是他的職位，不是名字——他已經忘了自己原來叫什麼。' },
+  // 《長明燈》
+  xiaoliu: { name: '小六', base: ['body_male_light', 'head_m_light_brown', 'hair_bedhead_black', 'shirt_m_teal', 'pants_m_brown', 'shoes_m_black'],
+    about: '碼頭上的閒漢，跟著蔡鬼手「做生意」。從無名陵裡爬出來時，懷裡死死抱著一盞不會熄滅的燈。' },
+  cai: { name: '蔡鬼手', base: ['body_male_olive', 'head_m_olive_brown', 'beard_black', 'vest_m_black', 'pants_m_charcoal', 'boots_m_black', 'cap_leather'],
+    about: '城外的盜墓賊，五十來歲，又黑又瘦，一雙大手據說一夜能打通三丈深的盜洞。' },
+  husan: { name: '胡三', base: ['body_male_taupe', 'head_m_taupe_brown', 'hair_buzzcut_black', 'vest_m_gray', 'pants_m_black', 'boots_m_black'],
+    about: '蔡鬼手的同夥。在無名陵裡撬下了棺上的玉，從此再也沒有出來。' },
+  zhongpo: { name: '鍾婆婆', base: ['body_female_taupe', 'head_f_amber_brown', 'hair_long_white', 'robe_f_black', 'shoes_f_black'],
+    about: '北山東坡的守陵人，鍾家第七十代。老得看不出年紀，一雙眼睛卻清亮得嚇人。' },
+  mingyi: { name: '明夷', base: ['body_female_pale', 'head_f_pale', 'hair_long_raven', 'robe_f_white', 'tiara_gold', 'shoes_f_black'],
+    about: '兩千年前昭國的公主。國中大疫，她染了病，方士石淵讓她睡進寒晶的棺材，等待一個能治好她的後世。' },
 };
 // who is written in the notebook's list of people, once met (flag: met_<id>)
 export const CAST = ['shen', 'xuan', 'he', 'ye', 'tan', 'xiaoyu', 'lu', 'jin', 'shuang', 'tieniu', 'huang', 'zhou'];
-export const CASTS = { starcat: CAST, letters: ['shen', 'xiaoyu', 'zhou', 'wen', 'heng', 'tan', 'lu', 'huang', 'sichen'] };
+export const CASTS = { starcat: CAST, letters: ['shen', 'xiaoyu', 'zhou', 'wen', 'heng', 'tan', 'lu', 'huang', 'sichen'], lamp: ['shen', 'xiaoyu', 'xiaoliu', 'huang', 'cai', 'husan', 'lu', 'zhongpo', 'mingyi'] };
 
 // the books on the shelf: the title screen offers each, and the save files say which one they hold
 export const BOOKS = {
   starcat: { name: '星貓記', sub: '沈奇異聞錄之一', desc: '老秀才養了一隻四十一年不老的黑貓，地板上的抓痕，竟是九百年前的星空。' },
   letters: { name: '三日之後', sub: '沈奇異聞錄之二', desc: '一天早上，沈奇在書桌上發現一封自己筆跡的信，落款是三天之後：「別讓小雨上溫家的船。那面鏡子，不要碰。」' },
+  lamp: { name: '長明燈', sub: '沈奇異聞錄之三', desc: '一個盜墓賊從北山東坡的無名陵裡爬出來，懷裡抱著一盞燒了兩千年、沒有油也不燙手的燈：「她在睡覺……她睜開眼睛了。」' },
 };
 export const TITLES = {
+  lamp: ['序章　長明燈', '第一章　從地底爬出來的人', '第二章　鬼手老蔡', '第三章　守陵人', '第四章　無字碑', '第五章　入陵', '第六章　醒來的人', '第七章　日出', '尾聲'],
   letters: ['序章　桌上的信', '第一章　我的筆跡', '第二章　阿蘅的鏡子', '第三章　回水灣', '第四章　霧夜行舟', '第五章　司辰', '第六章　一封信的重量', '第七章　錨', '尾聲'],
 };
 export const CH_TITLES = ['序章　信不信由你', '第一章　樓上的抓聲', '第二章　畫中的貓', '第三章　架閣庫', '第四章　夜行北山', '第五章　玄', '第六章　七星燈', '第七章　金府夜探', '第八章　星落之夜', '尾聲'];
@@ -85,5 +98,15 @@ export const CLUES = {
   l_cycle: { name: '六十年一霧', text: '黃廟祝說：回水灣的大霧六十年一回，總在九月十七的夜裡起，十八的傍晚散。今年正好是第六十年。' },
   l_well: { name: '塔中的井', text: '司辰說：從井裡扔下去的東西，會落在三天以前的河面上。我收到的信，就是從這口井裡出去的——它從三天之後來。' },
   l_anchor: { name: '錨的三環', text: '司辰說：外環釘住「來處」，中環釘住「此刻」，內環釘住「去處」。釘錯了，井擰出的結就會散，信就到不了它該去的地方。' },
+  m_lamp: { name: '不滅的燈', text: '小六從墓裡帶出來的青銅鳥形燈。沒有油，沒有燈芯，一朵藍白色的火苗懸在燈盞上半分，不搖不晃；手指湊過去，不燙，反而一陣涼意。' },
+  m_words: { name: '小六的話', text: '「燈沒有滅……兩千年了，燈沒有滅……她在睡覺……胡三哥去拿那塊玉……她睜開眼睛了。」' },
+  m_frost: { name: '小六的手', text: '小六兩隻手背上都是紫黑色的凍傷。北山東坡再冷，也不至於把人的手凍成這樣。' },
+  m_coffin: { name: '冰棺與寒心', text: '蔡鬼手說：墓道兩邊的長明燈全亮著；最裡面的石室有一口透明的冰棺，躺著一個嘴唇還紅的少女。棺蓋嵌著一塊鴿蛋大的玉，胡三一撬，燈全暗了一暗，她睜開了眼睛，寒氣漫了出來。' },
+  m_hu: { name: '胡三還在墓裡', text: '胡三被漫出來的寒霜纏住了腳，沒有跟出來，已經十天了。蔡鬼手說那塊玉還在棺材底下——他還會回去。' },
+  m_record: { name: '無名陵地誌', text: '最早的地誌：「北山東坡有陵，不封不樹，立碑無字，不知葬者何人。有鍾氏世守之。」' },
+  m_sun: { name: '孫頤的筆記', text: '前朝道士孫頤夜宿東坡：「夜見碑上微光如字，以燭照之，則滅。」' },
+  m_vow: { name: '守陵人的誓', text: '鍾婆婆說：兩千年前，昭國方士石淵讓染了疫的明夷公主睡進冰棺，葬在這裡，命鍾家世代守陵：「碑上有字之日，就是公主醒來之時。」' },
+  m_stele: { name: '石淵的碑文', text: '寒晶能讓一切慢下來；疫蟲怕寒，要在寒晶中凍上兩千年才死盡。棺上的「寒心」是寒氣的樞紐。公主出棺，寒氣散盡，所寄的兩千年歲月會一夕而歸。「請代石淵，陪公主看一次日出。」' },
+  m_path: { name: '燈下無板', text: '鍾婆婆的祖傳口訣：墓道地上有翻板，「燈下無板」——有長明燈照著的地方，是安全的。' },
   want: { name: '霜的打算', text: '霜不想回去。牠要用舟心的力量，把自己永遠搬進一個人的身體裡——不再是貓，而是人，而且永遠不死。' },
 };
