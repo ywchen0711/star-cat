@@ -196,10 +196,12 @@ function paginate(paras, body) {
 }
 // ---------- the recorded narrator: one MP3 for each paragraph of the novel (manifest: passage id -> [file, seconds]) ----------
 export const recorded = { manifest: null };
-fetch('assets/voice/manifest.json?v=1').then((r) => (r.ok ? r.json() : null)).then((m) => { recorded.manifest = m; }).catch(() => {});
+fetch('assets/voice/manifest.json', { cache: 'no-cache' }).then((r) => (r.ok ? r.json() : null)).then((m) => { recorded.manifest = m; }).catch(() => {});
 const player = typeof Audio !== 'undefined' ? new Audio() : null;
 let playId = 0;
 export const hasRecording = (id) => !!(id && recorded.manifest && recorded.manifest[id] && recorded.manifest[id].some(Boolean));
+// every paragraph in the list has its recording (while the audiobook is still being made, some are missing)
+const recordedAll = (id, list) => hasRecording(id) && list.every((pi) => recorded.manifest[id][pi]);
 export function stopRecording() { playId++; if (player) { player.pause(); player.removeAttribute('src'); } duck(false); }
 // plays the recordings of these paragraphs one after another; resolves true when all have been heard, false if stopped
 function playParas(id, list) {
@@ -244,7 +246,8 @@ export async function readerPages(src, title, id = null) {
   const readPage = () => {
     readDone = false; const my = ++readAt; if (!prefs.tts) return;
     const heard = (ok) => { if (ok && my === readAt) readDone = true; };
-    if (prefs.human !== false && hasRecording(id)) playParas(id, pages[p].filter((q) => !q.cont).map((q) => q.pi)).then(heard);
+    const starts = pages[p].filter((q) => !q.cont).map((q) => q.pi);
+    if (prefs.human !== false && recordedAll(id, starts)) playParas(id, starts).then(heard);
     else speak(pages[p].map((q) => q.t).join('\n')).then(heard);
   };
   ttsBtn.onclick = (e) => { e.stopPropagation(); prefs.tts = !prefs.tts; applyPrefs(); showTts(); if (prefs.tts) readPage(); else { stopSpeak(); stopRecording(); } };
