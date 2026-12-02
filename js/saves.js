@@ -5,6 +5,7 @@ import { input } from './input.js';
 import { frame, clock, pushLayer } from './core.js';
 import { sfx } from './audio.js';
 import { CH_TITLES } from './data.js';
+import { listBox } from './dom.js';
 
 export const SLOTS = 5;
 const KEY = (i) => 'starcat-slot-' + i;
@@ -37,6 +38,19 @@ function describe(s) {
 // mode 'save' (writes state; asks before writing over a file) or 'load' (returns the state read)
 export async function slotScreen(mode, state = null) {
   if (window.T && window.T.ui.auto.on) return null;
+  // in the reading layer: the five files as a list to tap
+  if (!location.search.includes('fast')) {
+    for (;;) {
+      const opts = [...Array(SLOTS)].map((_, k) => { const [a, b] = describe(readSlot(k + 1)); return { label: '檔案 ' + (k + 1) + '　' + a, desc: b || undefined, disabled: mode === 'load' && !readSlot(k + 1) }; });
+      const i = await listBox(opts, { title: mode === 'save' ? '存檔　選擇要存入的檔案' : '讀取存檔　選擇檔案', start: Math.max(0, ((state && state.slot) || 1) - 1) });
+      if (i < 0) return null;
+      if (mode === 'load') return readSlot(i + 1);
+      if (readSlot(i + 1) && (await listBox([{ label: '覆蓋' }, { label: '不要' }], { question: '要覆蓋檔案 ' + (i + 1) + ' 嗎？', cancel: false, start: 1 })) !== 0) continue;
+      sfx('save'); writeSlot(i + 1, state); state.slot = i + 1;
+      await listBox([{ label: '好' }], { question: '已存入檔案 ' + (i + 1) + '。', cancel: false });
+      return i + 1;
+    }
+  }
   let i = Math.max(0, ((state && state.slot) || 1) - 1);
   const off = pushLayer(() => {
     ctx.fillStyle = 'rgba(4,6,14,0.92)'; ctx.fillRect(0, 0, W, H);

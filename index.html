@@ -78,12 +78,13 @@
   #talkbox .tname { color: #ffe8a8; font-size: 0.85em; margin-bottom: 2px; }
   #talkbox .ttext { min-height: 3.6em; }
   #talkbox.narr .ttext { color: #e8dcc0; }
-  #talkbox.done::after { content: '▼'; position: absolute; right: 12px; bottom: 6px; font-size: 0.6em; color: #ffd870; animation: blink 0.8s steps(2) infinite; }
+  #talkbox.done::after { content: '點一下繼續 ▼'; position: absolute; right: 12px; bottom: 6px; font-size: 0.6em; color: #ffd870; animation: blink 0.8s steps(2) infinite; }
   @keyframes blink { 50% { opacity: 0; } }
   #listbox { position: fixed; inset: 0; z-index: 14; background: rgba(0,0,0,0.5); display: flex; align-items: center; justify-content: center; }
   #listbox .lpanel { width: min(92vw, 600px); max-height: 88vh; display: flex; flex-direction: column; background: rgba(14,18,40,0.97); border: 2px solid #b8862e; border-radius: 8px; padding: 12px; box-sizing: border-box; }
   #listbox .lt { color: #ffe8a8; font-size: 0.85em; margin-bottom: 4px; }
   #listbox .lqq { margin-bottom: 8px; }
+  #listbox .lauto { color: #a8e0ff; font-size: 0.75em; margin-bottom: 6px; }
   #listbox .lopts { overflow-y: auto; display: flex; flex-direction: column; gap: 6px; -webkit-overflow-scrolling: touch; touch-action: pan-y; }
   #listbox button { font: inherit; color: #f4f0e4; text-align: left; background: rgba(40,48,90,0.55); border: 1px solid rgba(184,134,46,0.4); border-radius: 6px; padding: 8px 12px; display: flex; flex-wrap: wrap; align-items: baseline; cursor: pointer; line-height: 1.5; }
   #listbox button .ll { flex: 1; }

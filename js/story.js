@@ -81,6 +81,7 @@ const ch1 = [
           spots: [{ at: [1, 2], w: 3, h: 3, fn: () => say([['#', '一桶桶的醬菜、乾貨，散發著鹹鹹的香味。']]) }] }),
         study: study1,
       },
+      plan: [['go', 'study'], ['spot', 9, 6], ['spot', 4, 2]],
       done: () => has('scratch') && has('almanac') && has('ageless'),
     });
     await say([['shen', '一隻四十一年不老的貓，一片刮得整整齊齊的地板……今天夜裡，我倒要看看是怎麼回事。'], ['#', '我和賀掌櫃說好，今晚就睡在他的鋪子裡。']]);
@@ -89,7 +90,7 @@ const ch1 = [
   async () => {
     playMusic('village');
     await say([['#', '第二天一早，我又上了樓。']]);
-    await walk({ start: ['study', 10, 6, 'left'], scenes: { study: study1, shop: () => ({ actors: [{ id: 'he', x: 5, y: 5, dir: 'down', talk: () => say([['he', '怎麼樣？聽見了吧？聽見了吧！']]) }] }), town: () => townDay() }, done: () => has('starmap') });
+    await walk({ start: ['study', 10, 6, 'left'], plan: [['spot', 9, 6]], scenes: { study: study1, shop: () => ({ actors: [{ id: 'he', x: 5, y: 5, dir: 'down', talk: () => say([['he', '怎麼樣？聽見了吧？聽見了吧！']]) }] }), town: () => townDay() }, done: () => has('starmap') });
   },
   async () => { stage('study', [9, 6, 'up'], [{ id: 'xuan', x: 8, y: 4, sit: true }]); await read('c1_end'); },
 ];
@@ -127,6 +128,7 @@ const ch2 = [
           ],
         }),
       },
+      plan: [['go', 'curio'], ['spot', 3, 4]],
       done: () => F.c2_jin,
     });
   },
@@ -150,7 +152,7 @@ const ch3 = [
           actors: [{ id: 'wine', x: 6, y: 4, dir: 'down', talk: async () => {
             if (!F.needWine) return say([['wine', '客官，喝酒還是吃飯？'], ['shen', '路過，路過。']]);
             if (F.wine) return say([['wine', '那罈女兒紅可是二十年的陳釀，客官慢慢喝。']]);
-            const k = await choose('老闆娘：「客官要什麼酒？」', ['最好的女兒紅，來一罈。', '一壺燒刀子。', '算了。']);
+            const k = await choose('老闆娘：「客官要什麼酒？」', ['最好的女兒紅，來一罈。', '一壺燒刀子。', '算了。'], 0);
             if (k === 0) { F.wine = true; sfx('chest'); await say([['wine', '好眼光！二十年的女兒紅，就剩這一罈了。'], ['#', '我抱起了沉甸甸的酒罈。']]); }
             else if (k === 1) await say([['xiaoyu', '燒刀子？魯書吏說過，那是給趕車的喝的。他只喝女兒紅。']]);
           } }],
@@ -170,6 +172,7 @@ const ch3 = [
           ],
         }),
       },
+      plan: [['go', 'archive'], ['talk', 'lu'], ['go', 'tavern'], ['talk', 'wine'], ['go', 'archive'], ['talk', 'lu'], ['spot', 1, 2], ['spot', 9, 2], ['spot', 11, 5]],
       done: () => has('tianhuo') && has('oldmen') && has('jinrise'),
     });
     await deduce('阿玄的來歷，最可能和哪一件事有關？', 'tianhuo', { hint: '星圖畫的是九百年前的天空。九百年前，發生過什麼？', right: [['shen', '九百年前的星空，九百年前的天火。阿玄的事，是從那一夜開始的。'], ['xiaoyu', '還有金家的白貓，也是在北山下撿到的……']] });
@@ -218,12 +221,13 @@ const ch4 = [
           };
         },
         hill: () => {
-          lead = leader([[9, 20], [9, 12], [9, 7], [9, 4]], { gap: 5 });
+          lead = leader([[9, 20], [9, 12], [9, 7], [9, 4]], { gap: 40 });
           return { night: 0.7, actors: [{ id: 'xuan', x: 9, y: 26, dir: 'up', solid: false }],
             spots: [27, 26].flatMap((y) => [8, 9, 10].map((x) => ({ at: [x, y], step: true, fn: async (s) => { s.done = true; await once('c4_hill', () => read('c4_hill')); } }))),
             locked: { town: '阿玄已經往山上去了。' } };
         },
       },
+      plan: [['go', 'hill'], ['stand', 9, 9], ['stand', 9, 6]],
       every: () => lead && lead(),
       onCaught: caught,
       done: () => world.id === 'hill' && world.player.y <= 6 && actor('xuan') && actor('xuan').y <= 5,
@@ -265,7 +269,7 @@ const ch5 = [
     for (;;) {
       const left = TOPICS.filter((t) => !S.read.includes(t.id));
       if (!left.length) break;
-      const k = await choose('我想問阿玄……', left.map((t) => t.label));
+      const k = await choose('我想問阿玄……', left.map((t) => t.label), 0);
       await read(left[k].id);
       if (left[k].clue) await clue(left[k].clue);
     }
@@ -301,7 +305,7 @@ const ch6 = [
             { at: [6, 3], w: 3, h: 2, fn: () => say([['#', F.c6_huang ? '神龕的格扇門緊閉著。門縫裡，似乎透出一點極淡的、青白色的光。' : '神龕的格扇門緊閉著。']]) },
             ...LAMPS.map(([name, x, y], i) => ({ at: [x, y], when: () => F.c6_huang && !F.lampsDone, fn: async () => {
               if (lit.includes(i)) return say([['#', (name ? name + '燈' : '這盞燈') + '已經點亮了。']]);
-              const k = await choose(name ? '一盞青銅燈，燈座上刻著「' + name + '」。點亮它嗎？' : '角落裡一盞積滿了灰的燈，燈座上什麼字也沒有刻。點亮它嗎？', ['點亮', '先不要']);
+              const k = await choose(name ? '一盞青銅燈，燈座上刻著「' + name + '」。點亮它嗎？' : '角落裡一盞積滿了灰的燈，燈座上什麼字也沒有刻。點亮它嗎？', ['點亮', '先不要'], 0);
               if (k) return;
               sfx('fire'); lit.push(i);
               const want = [0, 1, 2, 3, 4, 5, 6, 7];
@@ -319,6 +323,7 @@ const ch6 = [
           ],
         }),
       },
+      plan: [['go', 'temple'], ['talk', 'huang'], ['spot', 12, 9], ...LAMPS.map(([, x, y]) => ['spot', x, y])],
       done: () => F.lampsDone && S.read.includes('c6_end'),
     });
   },
@@ -350,7 +355,7 @@ const ch7 = [
             { at: [11, 2], w: 2, fn: () => say([['#', '架子上擺著金銀器皿，每一件都擦得雪亮。']]) },
             { at: [5, 2], w: 4, h: 3, fn: () => say([['#', '一張紫檀大書桌，桌上攤著一本帳冊，硃筆擱在一旁，墨跡還是濕的。']]) },
             { at: [12, 7], mark: true, fn: async (s) => {
-              const k = await choose('一口黃銅包角的箱子，上面掛著一把三環字鎖，每一環上刻著十幾個字。該轉成哪三個字？', ['金萬貫', '問白貓', '北山石', '先不要動']);
+              const k = await choose('一口黃銅包角的箱子，上面掛著一把三環字鎖，每一環上刻著十幾個字。該轉成哪三個字？', ['金萬貫', '問白貓', '北山石', '先不要動'], 1);
               if (k === 3) return;
               if (k !== 1) { sfx('buzz'); return say([['#', '鎖紋絲不動。'], ['shen', has('ledger') ? '金家的人，凡事都問誰？' : '書房裡也許有什麼提示。']]); }
               sfx('gate'); s.done = true; F.chest = true;
@@ -361,6 +366,7 @@ const ch7 = [
         }),
       },
       onCaught: async () => { await say([['thug', '有賊！'], ['#', '我拉著小雨翻過一道矮牆，躲進了花叢。等護院的腳步聲遠了，才又摸回大門邊。'], ['#', '（被發現了。從頭再來一次。）']]); return 'reset'; },
+      plan: [['go', 'jinstudy'], ['spot', 1, 2], ['spot', 12, 7]],
       done: () => F.chest,
     });
   },
@@ -415,6 +421,7 @@ const ch8 = [
         spots: [{ at: [9, 9], step: true, fn: async (s) => { s.done = true; F.atTop = true; } }, { at: [8, 9], step: true, fn: async () => { F.atTop = true; } }, { at: [10, 9], step: true, fn: async () => { F.atTop = true; } }],
         locked: { town: '今夜，不能回頭了。' } }) },
       every: async () => { const c = actor('xuan'), p = world.player; if (c && !c.moving && near(c, p, 3) && c.y > 10) { c.dir = 0; c.tx = c.x; c.ty = c.y - 1; c.moving = true; c.speed = 3; } },
+      plan: [['stand', 9, 9]],
       done: () => F.atTop,
     });
   },

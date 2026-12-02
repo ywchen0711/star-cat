@@ -7,8 +7,9 @@ import { sfx } from './audio.js';
 
 const $ = (id) => document.getElementById(id);
 const KEY = 'starcat-reading';
-// the reader's settings: face (serif 明體 / sans 黑體) and size (0 small .. 3 largest)
-export const prefs = { face: 'serif', size: 1 };
+// the reader's settings: face (serif 明體 / sans 黑體), size (0 small .. 3 largest), and auto: the story mode, where the
+// computer walks, looks, answers and fights, and the player only reads
+export const prefs = { face: 'serif', size: 1, auto: false };
 try { Object.assign(prefs, JSON.parse(localStorage.getItem(KEY)) || {}); } catch (e) { /* private mode */ }
 export function applyPrefs() {
   document.body.dataset.face = prefs.face; document.body.dataset.size = prefs.size;
@@ -23,7 +24,9 @@ for (const id of ['reader', 'talkbox', 'listbox', 'notebox']) {
   const el = $(id);
   el.addEventListener('click', (e) => { e.stopPropagation(); tapAt(e, id); });
 }
-const takeTap = (kind) => { const i = taps.findIndex((t) => t.kind === kind); return i < 0 ? null : taps.splice(i, 1)[0]; };
+// a tap anywhere else (the picture, the dark round it) also moves talk, pages and notes on: the pad is hidden then
+document.addEventListener('click', (e) => { if (open && !e.target.closest('#listbox, #musicBtn')) tapAt(e, 'any'); });
+const takeTap = (kind) => { const i = taps.findIndex((t) => t.kind === kind || (kind !== 'listbox' && t.kind === 'any')); return i < 0 ? null : taps.splice(i, 1)[0]; };
 // while a window is up the on-screen pad steps aside (everything is tapped instead)
 let open = 0;
 const show = (el) => { el.hidden = false; open++; document.body.classList.add('overlay'); taps = []; };
@@ -49,10 +52,15 @@ function paginate(paras, body) {
       while (lo < hi) { const mid = (lo + hi + 1) >> 1; p.textContent = rest.t.slice(0, mid); if (body.scrollHeight <= H + 1) lo = mid; else hi = mid - 1; }
       // no line ends a page on an opening quote, nor starts one on closing punctuation
       while (lo > 0 && lo < rest.t.length && '，。、；：？！」』）…—'.includes(rest.t[lo])) lo--;
+      // an empty page always takes something, however little room there is, so the layout always moves on
+      if (lo === 0 && !cur.length) lo = Math.max(1, Math.min(rest.t.length, hi));
       if (lo > 0) cur.push({ ...rest, t: rest.t.slice(0, lo) });
+      // a heading left alone at the foot of a page goes over with what follows it
+      const carry = lo === 0 && cur.length > 1 && cur[cur.length - 1].c ? cur.pop() : null;
       if (cur.length) pages.push(cur);
       cur = []; body.innerHTML = '';
-      if (lo === 0 && !cur.length && body.clientHeight < 40) { cur.push(rest); break; }
+      if (carry) { cur.push(carry); body.appendChild(mk(carry)); }
+      if (lo >= rest.t.length) break;
       rest = { ...rest, t: rest.t.slice(lo), cont: true };
     }
   }
@@ -129,7 +137,8 @@ function place(el) {
 
 // ---------- lists: menus, questions, the clues ----------
 // options: [{ label, right?, desc?, disabled? }]; returns the index chosen, or -1 for back
-export async function listBox(options, { title = '', question = '', cancel = true, start = 0, onMove = null } = {}) {
+// autoPick: the story mode answers by itself (the answer lit, then taken after a moment)
+export async function listBox(options, { title = '', question = '', cancel = true, start = 0, onMove = null, autoPick = null } = {}) {
   const el = $('listbox');
   el.querySelector('.lq').innerHTML = (title ? '<div class="lt">' + esc(title) + '</div>' : '') + (question ? '<div class="lqq">' + esc(question) + '</div>' : '');
   const ul = el.querySelector('.lopts');
@@ -139,10 +148,14 @@ export async function listBox(options, { title = '', question = '', cancel = tru
   show(el);
   let i = Math.min(start, options.length - 1);
   const mark = () => { [...ul.children].forEach((b, k) => b.classList.toggle('on', k === i)); ul.children[i].scrollIntoView({ block: 'nearest' }); if (onMove) onMove(i); };
+  if (autoPick != null) i = autoPick;
   mark();
   await frame();
   let r = null;
+  const t0 = clock.t;
+  if (autoPick != null) el.querySelector('.lq').insertAdjacentHTML('beforeend', '<div class="lauto">劇情模式：自動選擇</div>');
   for (;;) {
+    if (autoPick != null && clock.t - t0 > 1.3) { sfx('ok'); r = autoPick; break; }
     const t = takeTap('listbox');
     if (t) {
       const b = t.target.closest && t.target.closest('button');

@@ -11,7 +11,8 @@ import { TEXT1 } from './text1.js';
 import { TEXT2 } from './text2.js';
 import { TEXT3 } from './text3.js';
 import { slotScreen } from './saves.js';
-import { prefs, applyPrefs } from './dom.js';
+import { prefs, applyPrefs, readerPages } from './dom.js';
+import { SUMMARY } from './summary.js';
 
 export const TEXT = { ...TEXT1, ...TEXT2, ...TEXT3 };
 // which chapter a passage belongs to, from its name (p_ the prologue, c1_ .. c8_, e_ the epilogue)
@@ -46,21 +47,24 @@ export async function clue(id) {
   await notice(['記下線索', '「' + CLUES[id].name + '」'], '#a8e0ff');
 }
 // picks one of the clues in the notebook; returns its id or null
-export async function pickClue(title) {
+// want: the clue the story mode shows by itself
+export async function pickClue(title, want = null) {
   const ids = S.clues;
   if (!ids.length) { await notice(['筆記', '還沒有記下任何線索。']); return null; }
-  const i = await menu(ids.map((id) => ({ label: CLUES[id].name, desc: CLUES[id].text })), 8, 34, { w: 192, title });
+  const i = await menu(ids.map((id) => ({ label: CLUES[id].name, desc: CLUES[id].text })), 8, 34, { w: 192, title }, { autoPick: prefs.auto && want && ids.includes(want) ? ids.indexOf(want) : null });
   return i < 0 ? null : ids[i];
 }
 // a question answered with a clue: tries until the right one is shown (a wrong one gets a nudge)
 export async function deduce(q, answer, { hint = '再想想看……', right = null } = {}) {
   await say([['#', q]]);
+  let misses = 0;
   for (;;) {
     auto.want = answer;
-    const id = await pickClue('推理：' + (q.length > 12 ? q.slice(0, 11) + '…' : q));
+    const id = await pickClue('推理：' + q, answer);
     if (id === answer) { sfx('special'); if (right) await say(right); return; }
-    sfx('buzz');
-    await say([['shen', id ? '不對，和「' + CLUES[id].name + '」沒有關係。' + hint : hint]]);
+    sfx('buzz'); misses++;
+    // after two misses the notebook says which page to look at
+    await say([['shen', id ? '不對，和「' + CLUES[id].name + '」沒有關係。' + hint : hint], ...(misses >= 2 ? [['#', '（提示：翻翻筆記裡的「' + CLUES[answer].name + '」。）']] : [])]);
   }
 }
 
@@ -68,14 +72,15 @@ export async function deduce(q, answer, { hint = '再想想看……', right = n
 export class LoadSignal { constructor(state) { this.state = state; } }
 export async function notebook() {
   for (;;) {
-    const i = await menu([{ label: '線索' }, { label: '人物' }, { label: '書冊（重讀小說）' }, { label: '存檔' }, { label: '讀取存檔' }, { label: '閱讀設定（字型、字級）' }, { label: '返回' }], W - 170, 8, { w: 160, title: CH_TITLES[S.ch] });
-    if (i < 0 || i === 6) return;
-    if (i === 5) await readingSettings();
+    const i = await menu([{ label: '線索' }, { label: '人物' }, { label: '前情摘要' }, { label: '書冊（重讀小說）' }, { label: '存檔' }, { label: '讀取存檔' }, { label: '閱讀設定（字型、字級、劇情模式）' }, { label: '返回' }], W - 170, 8, { w: 160, title: CH_TITLES[S.ch] + (prefs.auto ? '　［劇情模式］' : '') });
+    if (i < 0 || i === 7) return;
     if (i === 0) { if (S.clues.length) await pickClue('線索（' + S.clues.length + '）'); else await notice(['筆記', '還沒有記下任何線索。']); }
     if (i === 1) await peopleBook();
-    if (i === 2) await bookScreen();
-    if (i === 3) { const snap = JSON.parse(JSON.stringify({ ...S, pos: world.player ? [world.id, world.player.x, world.player.y, world.player.dir] : null })); await slotScreen('save', snap); if (snap.slot) S.slot = snap.slot; }
-    if (i === 4) { const s = await slotScreen('load'); if (s) throw new LoadSignal(s); }
+    if (i === 2) await summaryScreen();
+    if (i === 3) await bookScreen();
+    if (i === 4) { const snap = JSON.parse(JSON.stringify({ ...S, pos: world.player ? [world.id, world.player.x, world.player.y, world.player.dir] : null })); await slotScreen('save', snap); if (snap.slot) S.slot = snap.slot; }
+    if (i === 6) await readingSettings();
+    if (i === 5) { const s = await slotScreen('load'); if (s) throw new LoadSignal(s); }
   }
 }
 export async function peopleBook() {
@@ -87,12 +92,22 @@ const SIZES = ['小', '中', '大', '特大'];
 export async function readingSettings() {
   let k = 0;
   for (;;) {
-    k = await menu([{ label: '字型', right: prefs.face === 'serif' ? '明體（書本）' : '黑體（清晰）' }, { label: '字級', right: SIZES[prefs.size] }, { label: '完成' }], 0, 0, { title: '閱讀設定　天上的星星，每一顆都是一個太陽。', start: k });
-    if (k < 0 || k === 2) return;
+    k = await menu([{ label: '字型', right: prefs.face === 'serif' ? '明體（書本）' : '黑體（清晰）' }, { label: '字級', right: SIZES[prefs.size] }, { label: '劇情模式（電腦代玩）', right: prefs.auto ? '開' : '關', desc: '開啟後，走路、調查、推理、潛行和打鬥都由電腦代勞，你只要一頁一頁讀劇情。' }, { label: '完成' }], 0, 0, { title: '閱讀設定　天上的星星，每一顆都是一個太陽。', start: k });
+    if (k < 0 || k === 3) return;
     if (k === 0) prefs.face = prefs.face === 'serif' ? 'sans' : 'serif';
     if (k === 1) prefs.size = (prefs.size + 1) % SIZES.length;
+    if (k === 2) prefs.auto = !prefs.auto;
     applyPrefs();
   }
+}
+
+// the story so far: a summary of every passage read, chapter by chapter
+export async function summaryScreen() {
+  const ids = Object.keys(TEXT).filter((id) => S.read.includes(id) && SUMMARY[id]);
+  if (!ids.length) { await notice(['前情摘要', '故事還沒開始呢。']); return; }
+  let src = '', ch = -1;
+  for (const id of ids) { if (chapterOf(id) !== ch) { ch = chapterOf(id); src += '\n\n＊' + CH_TITLES[ch] + '\n\n'; } src += SUMMARY[id] + '\n\n'; }
+  if (FAST) await novel(src, { title: '前情摘要' }); else await readerPages(src, '前情摘要　（到目前為止）');
 }
 
 // every passage read so far, by chapter, to read again
@@ -113,6 +128,7 @@ export async function bookScreen(all = false) {
 export async function walk(cfg) {
   if (S.pos) { cfg = { ...cfg, start: S.pos }; S.pos = null; }
   world.hooks.menu = notebook;
+  world.hooks.auto = () => prefs.auto;
   await explore(cfg);
 }
 
@@ -126,7 +142,7 @@ export async function fight(beats, { hp = 3, lose = '眼前一黑，我重重地
     for (const b of beats) {
       await say([['#', b.say]]);
       auto.right = b.right;
-      const k = await choose('怎麼辦？', b.opts);
+      const k = await choose('怎麼辦？', b.opts, b.right);
       if (k === b.right) { sfx('hit'); flash('#ffffff'); await say([['#', b.ok]]); }
       else {
         sfx('hurt'); flash('#ff3030'); life--;
@@ -174,8 +190,8 @@ export async function duel(rounds, { will = 3 } = {}) {
       for (;;) {
         await say(r.claim);
         let ok;
-        if (typeof r.answer === 'string') { await say([['#', '（用哪一條線索反駁牠？）']]); auto.want = r.answer; ok = (await pickClue('反駁')) === r.answer; }
-        else { auto.right = r.answer.right; ok = (await choose(r.answer.q, r.answer.choices)) === r.answer.right; }
+        if (typeof r.answer === 'string') { await say([['#', '（用哪一條線索反駁牠？）']]); auto.want = r.answer; ok = (await pickClue('反駁', r.answer)) === r.answer; }
+        else { auto.right = r.answer.right; ok = (await choose(r.answer.q, r.answer.choices, r.answer.right)) === r.answer.right; }
         if (ok) { sfx('special'); await say(r.reply); break; }
         sfx('hurt'); flash('#a0d8ff'); left--;
         await say([['shuang', r.taunt || '呵……你連自己在說什麼都不知道。']]);

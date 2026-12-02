@@ -6,7 +6,7 @@ import { sfx } from './audio.js';
 import { PEOPLE } from './data.js';
 import { makeDoll, portrait } from './doll.js';
 import { catPortrait } from './cat.js';
-import { readerPages, talkBox, listBox, noteBox } from './dom.js';
+import { readerPages, talkBox, listBox, noteBox, prefs } from './dom.js';
 
 // ?fast in the address shows each line at once (for testing)
 export const FAST = typeof location !== 'undefined' && location.search.includes('fast');
@@ -135,7 +135,7 @@ export async function talk(lines) {
 // options: [{ label, disabled?, right?, color? }]; returns the index chosen, or -1 for back
 export async function menu(options, x, y, { w = 0, title = '', start = 0, onMove = null, cancel = true } = {}) {
   if (auto.on && auto.pick) { await frame(); return auto.pick(options.map((o) => o.label), title); }
-  if (!FAST) return listBox(options, { title, start, cancel, onMove });
+  if (!FAST) return listBox(options, { title, start, cancel, onMove, autoPick: (arguments[4] || {}).autoPick });
   let i = start;
   const width = w || Math.max(textW(title), ...options.map((o) => textW(o.label) + (o.right ? textW(o.right) + 16 : 0))) + 40, h = options.length * 16 + 14 + (title ? 16 : 0);
   if (x + width > W - 4) x = W - 4 - width;
@@ -162,8 +162,9 @@ export async function menu(options, x, y, { w = 0, title = '', start = 0, onMove
   }
 }
 // a question with its answers in the middle of the screen; returns the index chosen
-export async function choose(q, answers) {
-  if (!FAST && !auto.on) return listBox(answers.map((a) => ({ label: a })), { question: q, cancel: false });
+// right: the answer the story mode gives
+export async function choose(q, answers, right = null) {
+  if (!FAST && !auto.on) return listBox(answers.map((a) => ({ label: a })), { question: q, cancel: false, autoPick: prefs.auto && right != null ? right : null });
   const qs = wrap(q, 400), w = Math.max(...qs.map(textW), ...answers.map((a) => textW(a) + 30)) + 40;
   const off = pushLayer(() => { windowBox(W / 2 - w / 2, 40, w, qs.length * 16 + 18); qs.forEach((r, i) => text(r, W / 2, 49 + i * 16, '#ffe8a8', { align: 'center' })); });
   const i = await menu(answers.map((a) => ({ label: a })), W / 2 - w / 2, 64 + qs.length * 16, { w, cancel: false });

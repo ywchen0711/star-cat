@@ -19,6 +19,10 @@ of the sky as it was nine hundred years ago.
 - **A reading layer** for the pages, talk, questions and menus: a book face (Noto Serif TC, or Noto Sans TC) at a
   size suited to the screen, so phones read like a book app; tap the right of a page to turn it, the left to turn
   back. Face and size can be changed in 筆記 → 閱讀設定 or on the title.
+- **Story mode (劇情模式).** For readers who only want the story: the computer walks, looks, deduces, sneaks and
+  fights, step by step, and you turn the pages. Chosen when a game starts, switched at any time in 閱讀設定.
+- **The story so far (前情摘要)** in the notebook, a few lines for every passage read, offered when a saved game
+  is taken up again.
 - Five save files, saving anywhere you can walk.
 
 Controls: arrows move, Z / Enter look and talk, X back, C (or the 筆記 button) the notebook, Shift run, M music.

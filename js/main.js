@@ -7,7 +7,8 @@ import { playMusic, stopMusic } from './audio.js';
 import { menu, notice, fade, banner } from './ui.js';
 import { world, enter } from './world.js';
 import { drawCat } from './cat.js';
-import { S, reset, LoadSignal, bookScreen, notebook, say, readingSettings } from './script.js';
+import { S, reset, LoadSignal, bookScreen, notebook, say, readingSettings, summaryScreen } from './script.js';
+import { prefs, applyPrefs } from './dom.js';
 import { CH_TITLES } from './data.js';
 import { CHAPTERS, blink } from './story.js';
 import { initSaves, slotScreen, latest } from './saves.js';
@@ -47,12 +48,25 @@ async function title() {
     opts.push({ label: '閱讀設定', id: 'prefs' });
     const i = await menu(opts, W / 2 - 75, 182, { w: 150, cancel: false, start: saved && saved.ch < CHAPTERS.length ? 1 : 0 });
     const id = opts[i].id;
-    if (id === 'new') { off(); world.camOn = null; return {}; }
-    if (id === 'go') { off(); world.camOn = null; return saved; }
-    if (id === 'load') { const s = await slotScreen('load'); if (s) { off(); world.camOn = null; return s; } }
+    if (id === 'new') {
+      const k = await menu([{ label: '自己玩', desc: '自己走動、調查、推理，躲過巡夜，在打鬥中做選擇。' }, { label: '劇情模式（電腦代玩）', desc: '電腦幫你走路、調查、推理和打鬥，你只要一頁一頁讀劇情。隨時可以在「筆記 → 閱讀設定」切換。' }], 0, 0, { title: '要怎麼讀這個故事？' });
+      if (k < 0) continue;
+      prefs.auto = k === 1; applyPrefs();
+      off(); world.camOn = null; return {};
+    }
+    if (id === 'go') { off(); world.camOn = null; return await recap(saved); }
+    if (id === 'load') { const s = await slotScreen('load'); if (s) { off(); world.camOn = null; return await recap(s); } }
     if (id === 'book') await bookScreen(true);
     if (id === 'prefs') await readingSettings();
   }
+}
+
+// taking up a saved game: the story so far, if wanted
+async function recap(s) {
+  if (!s.read || !s.read.length) return s;
+  const k = await menu([{ label: '先看前情摘要' }, { label: '直接繼續' }], 0, 0, { title: '歡迎回來。' });
+  if (k === 0) { reset(s); await summaryScreen(); }
+  return s;
 }
 
 // ---------- playing the chapters ----------
@@ -67,9 +81,9 @@ async function play() {
     for (; S.step < steps.length; S.step++) await steps[S.step]();
     S.pos = null;
     if (S.ch > 0 && S.ch < CHAPTERS.length - 1) {
-      await notice([CH_TITLES[S.ch] + '　完', '要存檔嗎？（讀檔後從下一章開始）']);
+      const want = await menu([{ label: '存檔', desc: '讀檔後從下一章開始。' }, { label: '繼續，不存檔' }], 0, 0, { title: CH_TITLES[S.ch] + '　完', start: 1, cancel: false });
       const next = JSON.parse(JSON.stringify({ ...S, ch: S.ch + 1, step: 0, pos: null }));
-      await slotScreen('save', next);
+      if (want === 0) await slotScreen('save', next);
       if (next.slot) S.slot = next.slot;
     }
   }

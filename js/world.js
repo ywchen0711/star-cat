@@ -222,6 +222,8 @@ export async function explore(cfg) {
     world.followers = (cfg.follow || []).map((fid) => { const f = makeActor({ id: fid, x: world.player.x, y: world.player.y, dir: world.player.dir, solid: false, follower: true }); world.actors.unshift(f); return f; });
     const mus = sc.music || cfg.music || world.map.music; if (mus) playMusic(mus);
     if (sc.enter) sc.enter();
+    // a place stepped into counts as arrived at (a spot on the doorway plays straight away)
+    world.player.justMoved = true;
   };
   world.go = go;
   if (cfg.start) go(cfg.start[0], cfg.start.slice(1));
@@ -230,6 +232,9 @@ export async function explore(cfg) {
   for (;;) {
     if (cfg.done && cfg.done()) return;
     if (world.bot) { await world.bot(cfg); await frame(); continue; }
+    // the story mode: the computer walks and looks (cfg.plan), and the watch looks the other way
+    const pilot = !!(cfg.plan && world.hooks.auto && world.hooks.auto());
+    world.safe = pilot;
     const dt = clock.dt;
     for (const a of world.actors) { if (a !== p) { patrolStep(a); stepActor(a, dt); } }
     // the watch
@@ -246,23 +251,25 @@ export async function explore(cfg) {
         // doors and stepped-on spots
         const ex = (world.map.exits || []).find((e) => e.at[0] === p.x && e.at[1] === p.y);
         if (ex) {
-          if (world.locked[ex.to]) { await world.hooks.say(world.locked[ex.to]); place(p, p.x - DV[p.dir][0], p.y - DV[p.dir][1]); }
+          if (world.locked[ex.to]) { await world.hooks.say(world.locked[ex.to]); place(p, p.x - DV[p.dir][0], p.y - DV[p.dir][1]); await frame(); }
           else { sfx(ex.sound || 'door'); await world.hooks.blink(() => go(ex.to, ex.pos)); continue; }
         }
         const st = world.spots.find((s) => s.step && !s.done && s.at[0] === p.x && s.at[1] === p.y && (!s.when || s.when()));
-        if (st) { await st.fn(st); continue; }
+        if (st) { await st.fn(st); await frame(); continue; }
       }
-      if (input.pressed('menu') && world.hooks.menu) { await world.hooks.menu(); continue; }
+      // (after anything done, a frame passes, so the same press is never taken twice)
+      if (input.pressed('menu') && world.hooks.menu) { await world.hooks.menu(); await frame(); continue; }
       if (input.pressed('a')) {
         const fx = p.x + DV[p.dir][0], fy = p.y + DV[p.dir][1];
         const who = world.actors.find((a) => a !== p && !a.hidden && a.talk && ((a.x === fx && a.y === fy) || (a.wide && Math.abs(a.x - fx) + Math.abs(a.y - fy) <= 1 && (a.x === fx || a.y === fy) && Math.abs(a.x - p.x) + Math.abs(a.y - p.y) <= 2)));
         const sp = world.spots.find((s) => !s.step && (!s.when || s.when()) && ((s.at[0] === fx && s.at[1] === fy) || (s.at[0] === p.x && s.at[1] === p.y) || (s.w && fx >= s.at[0] && fx < s.at[0] + s.w && fy >= s.at[1] && fy < s.at[1] + (s.h || 1))));
-        if (who) { const was = who.dir; if (!who.cat || who.turn !== false) faceTo(who, p); await who.talk(who); if (who.keepDir) who.dir = was; continue; }
-        if (sp) { await sp.fn(sp); continue; }
+        if (who) { const was = who.dir; if (!who.cat || who.turn !== false) faceTo(who, p); await who.talk(who); if (who.keepDir) who.dir = was; await frame(); continue; }
+        if (sp) { await sp.fn(sp); await frame(); continue; }
       }
-      const d = world.autoDir ? world.autoDir() : input.dir();
+      let d = world.autoDir ? world.autoDir() : input.dir();
+      if (pilot) { const r = await pilotStep(cfg, p); if (r === 'acted') { await frame(); continue; } d = r; }
       if (d) {
-        p.speed = input.held('run') ? 7 : SPEED;
+        p.speed = pilot ? 5.5 : input.held('run') ? 7 : SPEED;
         const ox = p.x, oy = p.y;
         if (tryStep(p, DIRN[d])) {
           let px = ox, py = oy;
@@ -273,6 +280,73 @@ export async function explore(cfg) {
     if (p.moving) { stepActor(p, dt); if (!p.moving) p.justMoved = true; }
     await frame();
   }
+}
+
+// ---------- the story mode's pilot ----------
+// plan: ['go', map] walk to the door that leads towards a map; ['stand', x, y] walk to a square; ['spot', x, y] look at
+// what lies there; ['talk', id] speak to someone. Returns the direction to step, or 'acted' when it did something.
+function hopExit(target) {
+  const prev = new Map([[world.id, null]]), q = [world.id];
+  while (q.length) { const m = q.shift(); if (m === target) break; for (const e of MAPS[m].exits || []) if (!prev.has(e.to)) { prev.set(e.to, m); q.push(e.to); } }
+  if (!prev.has(target)) return null;
+  let m = target; while (prev.get(m) !== world.id) m = prev.get(m);
+  const p = world.player;
+  return (MAPS[world.id].exits || []).filter((e) => e.to === m).sort((a, b) => Math.abs(a.at[0] - p.x) + Math.abs(a.at[1] - p.y) - Math.abs(b.at[0] - p.x) - Math.abs(b.at[1] - p.y))[0];
+}
+function dirTo(cells, adjacent) {
+  const p = world.player, G = world.g, has = (x, y) => cells.some(([cx, cy]) => cx === x && cy === y);
+  const exits = MAPS[world.id].exits || [], door = (x, y) => exits.some((e) => e.at[0] === x && e.at[1] === y);
+  const goal = (x, y) => (adjacent ? !has(x, y) && [0, 1, 2, 3].some((d) => has(x + DV[d][0], y + DV[d][1])) : has(x, y));
+  const prev = new Map([[p.x + ',' + p.y, null]]), q = [[p.x, p.y]];
+  let end = null;
+  while (q.length) {
+    const [x, y] = q.shift();
+    if (goal(x, y)) { end = [x, y]; break; }
+    for (let d = 0; d < 4; d++) {
+      const nx = x + DV[d][0], ny = y + DV[d][1], k = nx + ',' + ny;
+      if (prev.has(k) || nx < 0 || ny < 0 || nx >= G.w || ny >= G.h) continue;
+      if (blocked(nx, ny, p) && !(goal(nx, ny) && !adjacent)) continue;
+      if (door(nx, ny) && !goal(nx, ny)) continue;
+      prev.set(k, [x, y, d]); q.push([nx, ny]);
+    }
+  }
+  if (!end) return null;
+  let k = end[0] + ',' + end[1], first = null;
+  while (prev.get(k)) { const [x, y, d] = prev.get(k); first = d; k = x + ',' + y; }
+  return first === null ? null : ['up', 'left', 'down', 'right'][first];
+}
+async function pilotStep(cfg, p) {
+  cfg._pi = cfg._pi || 0;
+  for (let guard = 0; guard < 50; guard++) {
+    const t = cfg.plan[cfg._pi];
+    if (!t) return null;
+    const [act, a, b] = t;
+    if (act === 'go') {
+      if (world.id === a) { cfg._pi++; continue; }
+      const ex = hopExit(a); if (!ex) { cfg._pi++; continue; }
+      return dirTo([ex.at], false);
+    }
+    if (act === 'stand') { if (p.x === a && p.y === b) { cfg._pi++; continue; } return dirTo([[a, b]], false); }
+    let cells, run;
+    if (act === 'talk') {
+      const who = actor(a); if (!who) { cfg._pi++; continue; }
+      cells = [[who.x, who.y]];
+      run = async () => { if (!who.cat || who.turn !== false) faceTo(who, p); await who.talk(who); };
+    } else {
+      const s = world.spots.find((v) => !v.step && v.at[0] === a && v.at[1] === b);
+      if (!s || (s.when && !s.when())) { cfg._pi++; continue; }
+      cells = []; for (let y = s.at[1]; y < s.at[1] + (s.h || 1); y++) for (let x = s.at[0]; x < s.at[0] + (s.w || 1); x++) cells.push([x, y]);
+      run = () => s.fn(s);
+    }
+    for (let d = 0; d < 4; d++) if (cells.some(([x, y]) => x === p.x + DV[d][0] && y === p.y + DV[d][1])) {
+      p.dir = d; cfg._pi++;
+      await idle(0.25);
+      await run();
+      return 'acted';
+    }
+    return dirTo(cells, true);
+  }
+  return null;
 }
 
 // a short wait with the world still going (patrols walk, the camera eases)
